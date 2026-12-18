@@ -148,7 +148,7 @@ flowchart LR
 - CMake 3.20+ и MSVC (Visual Studio 2022 Build Tools с компонентом «Разработка классических приложений на C++»).
 
 ```powershell
-git clone <url-вашего-репозитория> netengine
+git clone https://github.com/7portside/netengine.git
 cd netengine
 
 # 1. Нативные компоненты: artifacts\native\x64 и artifacts\native\x86
