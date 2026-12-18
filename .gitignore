@@ -1,0 +1,34 @@
+# Build output
+bin/
+obj/
+artifacts/
+build/
+dist/
+*.user
+*.suo
+*.cache
+
+# IDE
+.vs/
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# Logs / local runtime data
+*.log
+logs/
+data/
+TestResults/
+coverage/
+*.trx
+*.coverage
+*.coveragexml
+
+# OS
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Local screenshots / scratch
+scratch/

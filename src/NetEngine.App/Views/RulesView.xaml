@@ -1,0 +1,224 @@
+<UserControl x:Class="NetEngine.App.Views.RulesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="{StaticResource BgBrush}">
+    <UserControl.Resources>
+        <Style x:Key="RuleCardStyle" TargetType="Border" BasedOn="{StaticResource CardStyle}">
+            <Setter Property="Padding" Value="18,16" />
+            <Setter Property="Margin" Value="0,0,0,12" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsEnabled}" Value="False">
+                    <Setter Property="Opacity" Value="0.64" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="StripLabelStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="9.5" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+        </Style>
+
+        <DataTemplate x:Key="RuleTemplate">
+            <Border Style="{StaticResource RuleCardStyle}">
+                <StackPanel>
+                    <!-- Header row -->
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <Border Width="44" Height="44" CornerRadius="12" Background="{Binding TargetIconBg}" VerticalAlignment="Top">
+                            <TextBlock Style="{StaticResource GlyphStyle}" Text="{Binding TargetGlyph}" FontSize="19" Foreground="{Binding TargetIconBrush}" />
+                        </Border>
+
+                        <StackPanel Grid.Column="1" Margin="14,1,12,0" VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" VerticalAlignment="Center" />
+                                <Border Style="{StaticResource BadgeStyle}" Background="{StaticResource VioletSoftBrush}" BorderBrush="{StaticResource VioletBorderBrush}" BorderThickness="1" Margin="10,0,0,0" Visibility="{Binding ShowBypassVpn, Converter={StaticResource BoolToVis}}">
+                                    <TextBlock Text="Обход VPN" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource VioletBrush}" />
+                                </Border>
+                                <Border Style="{StaticResource BadgeStyle}" Background="{StaticResource AmberSoftBrush}" BorderBrush="{StaticResource AmberBorderBrush}" BorderThickness="1" Margin="7,0,0,0" Visibility="{Binding IsConflicting, Converter={StaticResource BoolToVis}}">
+                                    <TextBlock Text="Конфликт" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource AmberBrush}" />
+                                </Border>
+                            </StackPanel>
+                            <TextBlock Text="{Binding ProcessNamesText}" FontSize="12" Foreground="{StaticResource TextMutedBrush}" Margin="0,5,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding ProcessNamesText}" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top">
+                            <Button Style="{StaticResource IconButtonStyle}" Click="MoveUp_Click" ToolTip="Выше в списке (выше приоритет)" Width="30" Height="30" Margin="0,0,2,0" AutomationProperties.Name="Переместить выше">
+                                <TextBlock Text="&#xE70E;" FontFamily="Segoe MDL2 Assets" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
+                            </Button>
+                            <Button Style="{StaticResource IconButtonStyle}" Click="MoveDown_Click" ToolTip="Ниже в списке" Width="30" Height="30" Margin="0,0,8,0" AutomationProperties.Name="Переместить ниже">
+                                <TextBlock Text="&#xE70D;" FontFamily="Segoe MDL2 Assets" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
+                            </Button>
+                            <ToggleButton x:Name="EnabledToggle" Style="{StaticResource ToggleSwitchStyle}" IsChecked="{Binding IsEnabled, Mode=OneWay}" Click="EnabledToggle_Click" VerticalAlignment="Center" Margin="0,0,10,0" ToolTip="Включить или отключить правило" AutomationProperties.Name="Правило включено" />
+                            <Button Style="{StaticResource IconButtonStyle}" Click="EditRule_Click" ToolTip="Изменить правило" Width="32" Height="32" AutomationProperties.Name="Изменить правило">
+                                <TextBlock Text="&#xE70F;" FontFamily="Segoe MDL2 Assets" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" />
+                            </Button>
+                            <Button Style="{StaticResource IconButtonStyle}" Click="DeleteRule_Click" ToolTip="Удалить правило" Width="32" Height="32" AutomationProperties.Name="Удалить правило">
+                                <TextBlock Text="&#xE74D;" FontFamily="Segoe MDL2 Assets" FontSize="13" Foreground="{StaticResource RedBrush}" />
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Target strip -->
+                    <Border Grid.Row="1" Background="{StaticResource InputBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="11" Padding="14,11" Margin="58,13,0,0">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1.05*" />
+                                <ColumnDefinition Width="1.5*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Margin="0,0,14,0">
+                                <TextBlock Text="НАПРАВЛЕНИЕ" Style="{StaticResource StripLabelStyle}" />
+                                <TextBlock Text="{Binding TargetSummary}" FontSize="13.5" FontWeight="SemiBold" Margin="0,4,0,0" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding TargetDetail}" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Margin="0,0,14,0">
+                                <TextBlock Text="ПОВЕДЕНИЕ" Style="{StaticResource StripLabelStyle}" />
+                                <TextBlock Text="{Binding PolicySummary}" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,5,0,0" TextWrapping="Wrap" Visibility="{Binding HasPolicySummary, Converter={StaticResource BoolToVis}}" />
+                                <TextBlock Text="Резерв не используется" FontSize="12.5" Foreground="{StaticResource TextMutedBrush}" Margin="0,5,0,0" Visibility="{Binding HasPolicySummary, Converter={StaticResource InverseBoolToVis}}" />
+                                <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                                    <Border CornerRadius="6" Padding="7,3" Background="{Binding RouteStatusBg}" BorderBrush="{Binding RouteStatusBorder}" BorderThickness="1">
+                                        <TextBlock Text="{Binding RouteStatusText}" FontSize="10.5" FontWeight="SemiBold" Foreground="{Binding RouteStatusBrush}" />
+                                    </Border>
+                                </StackPanel>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button Style="{StaticResource SmallButtonStyle}" Click="LaunchRule_Click" IsEnabled="{Binding CanLaunch}" ToolTip="{Binding LaunchTooltip}" Margin="0,0,7,0" AutomationProperties.Name="Запустить">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE768;" FontFamily="Segoe MDL2 Assets" FontSize="10" VerticalAlignment="Center" Foreground="{StaticResource TextBrush}" />
+                                        <TextBlock Text="Запустить" FontSize="12.5" Margin="7,0,0,0" Foreground="{StaticResource TextBrush}" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Style="{StaticResource SmallButtonStyle}" Click="AttachRule_Click" ToolTip="Подключить маршрутизацию к уже запущенным процессам этого правила (даже если автоподключение выключено)" AutomationProperties.Name="Подключить">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE71B;" FontFamily="Segoe MDL2 Assets" FontSize="11" VerticalAlignment="Center" Foreground="{StaticResource TextBrush}" />
+                                        <TextBlock Text="Подключить" FontSize="12.5" Margin="7,0,0,0" Foreground="{StaticResource TextBrush}" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- Runtime block -->
+                    <StackPanel Margin="58,12,0,0">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="ПРОЦЕССЫ" Style="{StaticResource StripLabelStyle}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="{Binding AttachmentSummary}" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="10,0,0,0" VerticalAlignment="Center" />
+                        </Grid>
+
+                        <ItemsControl ItemsSource="{Binding Attachments}" Margin="0,8,0,0">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="{StaticResource InputBrush}" BorderBrush="{Binding ModeBorder}" BorderThickness="1" CornerRadius="8" Padding="9,6" Margin="0,0,7,6">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{Binding ProcessName}" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" />
+                                            <TextBlock Text="{Binding PidText}" FontSize="11" Foreground="{StaticResource TextMutedBrush}" Margin="7,1,0,0" VerticalAlignment="Center" />
+                                            <Border CornerRadius="5" Padding="6,2" Margin="8,0,0,0" Background="{Binding ModeBg}">
+                                                <TextBlock Text="{Binding ModeText}" FontSize="10.5" FontWeight="SemiBold" Foreground="{Binding ModeBrush}" />
+                                            </Border>
+                                            <TextBlock Text="{Binding SocketsText}" FontSize="11" Foreground="{StaticResource TextMutedBrush}" Margin="8,1,0,0" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <Border Background="{StaticResource RedSoftBrush}" BorderBrush="{StaticResource RedBorderBrush}" BorderThickness="1" CornerRadius="9" Padding="11,8" Margin="0,4,0,0" Visibility="{Binding HasFailures, Converter={StaticResource BoolToVis}}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Style="{StaticResource GlyphStyle}" Text="&#xE7BA;" FontSize="12" Foreground="{StaticResource RedBrush}" Margin="0,0,8,0" />
+                                <TextBlock Text="{Binding FailureText}" FontSize="12" Foreground="{StaticResource RedBrush}" TextWrapping="Wrap" MaxWidth="900" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Background="{StaticResource AmberSoftBrush}" BorderBrush="{StaticResource AmberBorderBrush}" BorderThickness="1" CornerRadius="9" Padding="11,7" Margin="0,4,0,0" Visibility="{Binding IsConflicting, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="{Binding ConflictText}" FontSize="11.5" Foreground="{StaticResource AmberBrush}" TextWrapping="Wrap" />
+                        </Border>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid Margin="28,20,28,24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Toolbar -->
+        <Grid Grid.Row="0" Margin="0,0,0,14">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Orientation="Horizontal">
+                <Button Style="{StaticResource PrimaryButtonStyle}" Click="AddRule_Click" Margin="0,0,10,0">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE710;" FontFamily="Segoe MDL2 Assets" FontSize="12" VerticalAlignment="Center" Foreground="#051320" />
+                        <TextBlock Text="Добавить приложение" FontSize="13.5" FontWeight="SemiBold" Margin="8,0,0,0" Foreground="#051320" />
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource SecondaryButtonStyle}" Click="PresetSteam_Click" Margin="0,0,8,0" ToolTip="Готовый шаблон для Steam: процесс steam.exe; сеть можно выбрать любую в диалоге">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE774;" FontFamily="Segoe MDL2 Assets" FontSize="12" VerticalAlignment="Center" Foreground="{StaticResource AccentBrush}" />
+                        <TextBlock Text="Шаблон Steam" FontSize="13" Margin="8,0,0,0" />
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource SecondaryButtonStyle}" Click="PresetTorrent_Click" ToolTip="Готовый шаблон для торрент-клиентов с включённым обходом VPN">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE896;" FontFamily="Segoe MDL2 Assets" FontSize="12" VerticalAlignment="Center" Foreground="{StaticResource VioletBrush}" />
+                        <TextBlock Text="Шаблон: торренты" FontSize="13" Margin="8,0,0,0" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+            <TextBlock Grid.Column="1" Text="Приоритет — у правила выше в списке" FontSize="12" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
+        </Grid>
+
+        <!-- Conflicts banner -->
+        <Border Grid.Row="1" Background="{StaticResource AmberSoftBrush}" BorderBrush="{StaticResource AmberBorderBrush}" BorderThickness="1" CornerRadius="11" Padding="13,10" Margin="0,0,0,14"
+                Visibility="{Binding HasConflicts, Converter={StaticResource BoolToVis}}">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Style="{StaticResource GlyphStyle}" Text="&#xE7BA;" FontSize="14" Foreground="{StaticResource AmberBrush}" Margin="0,0,10,0" />
+                <TextBlock Text="{Binding ConflictBannerText}" FontSize="12.5" Foreground="#FDE68A" TextWrapping="Wrap" VerticalAlignment="Center" />
+            </StackPanel>
+        </Border>
+
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Padding="0,0,4,0">
+            <StackPanel>
+                <ItemsControl ItemsSource="{Binding Rules}" ItemTemplate="{StaticResource RuleTemplate}" Visibility="{Binding HasRules, Converter={StaticResource BoolToVis}}" />
+
+                <!-- Empty state -->
+                <Border Style="{StaticResource CardStyle}" Padding="28" Background="{StaticResource HeroGradientBrush}" Visibility="{Binding NoRules, Converter={StaticResource BoolToVis}}">
+                    <StackPanel HorizontalAlignment="Center" MaxWidth="640">
+                        <Border Width="56" Height="56" CornerRadius="16" Background="{StaticResource AccentSoftBrush}" HorizontalAlignment="Center">
+                            <TextBlock Style="{StaticResource GlyphStyle}" Text="&#xE71D;" FontSize="24" Foreground="{StaticResource AccentBrush}" />
+                        </Border>
+                        <TextBlock Text="Пока нет ни одного правила" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,16,0,0" />
+                        <TextBlock Style="{StaticResource MutedTextStyle}" TextAlignment="Center" Margin="0,8,0,0" FontSize="13"
+                                   Text="Добавьте приложение и выберите, через какую сеть оно должно выходить: Wi-Fi, Ethernet, USB-модем телефона, VPN-адаптер, системный маршрут или блокировку. Например: Steam — через USB-модем, торренты — через Wi-Fi с обходом VPN, браузер — как обычно." />
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,18,0,0">
+                            <Button Style="{StaticResource PrimaryButtonStyle}" Content="Добавить приложение" Click="AddRule_Click" Margin="0,0,8,0" />
+                            <Button Style="{StaticResource SecondaryButtonStyle}" Content="Шаблон Steam" Click="PresetSteam_Click" Margin="0,0,8,0" />
+                            <Button Style="{StaticResource SecondaryButtonStyle}" Content="Шаблон: торренты" Click="PresetTorrent_Click" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

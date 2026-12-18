@@ -1,0 +1,278 @@
+<UserControl x:Class="NetEngine.App.Views.SettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="{StaticResource BgBrush}">
+    <UserControl.Resources>
+        <Style x:Key="SettingRowStyle" TargetType="Border" BasedOn="{StaticResource CardStyle}">
+            <Setter Property="Padding" Value="15,12" />
+            <Setter Property="Margin" Value="0,0,0,8" />
+            <Setter Property="CornerRadius" Value="12" />
+        </Style>
+        <Style x:Key="SettingTitleStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="13.5" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+        </Style>
+        <Style x:Key="SettingDescStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,3,0,0" />
+        </Style>
+        <Style x:Key="GroupTitleStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="10.5" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+            <Setter Property="Margin" Value="2,8,0,10" />
+        </Style>
+        <Style x:Key="FieldLabelStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+            <Setter Property="Margin" Value="0,0,0,5" />
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Margin="28,20,28,0">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" Padding="0,0,6,10">
+            <StackPanel MaxWidth="1040" HorizontalAlignment="Left">
+
+                <!-- Startup -->
+                <TextBlock Text="ЗАПУСК И ОКНО" Style="{StaticResource GroupTitleStyle}" />
+                <Border Style="{StaticResource SettingRowStyle}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Margin="0,0,16,0">
+                            <TextBlock Text="Запускать движок при старте NetEngine" Style="{StaticResource SettingTitleStyle}" />
+                            <TextBlock Text="Сразу подключать маршрутизацию к уже запущенным приложениям из включённых правил." Style="{StaticResource SettingDescStyle}" />
+                        </StackPanel>
+                        <ToggleButton Grid.Column="1" x:Name="StartEngineToggle" Style="{StaticResource ToggleSwitchStyle}" VerticalAlignment="Center" />
+                    </Grid>
+                </Border>
+                <Border Style="{StaticResource SettingRowStyle}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Margin="0,0,16,0">
+                            <TextBlock Text="Сворачивать в трей при запуске" Style="{StaticResource SettingTitleStyle}" />
+                            <TextBlock Text="Окно не открывается, но значок NetEngine и движок работают в трее." Style="{StaticResource SettingDescStyle}" />
+                        </StackPanel>
+                        <ToggleButton Grid.Column="1" x:Name="StartMinimizedToggle" Style="{StaticResource ToggleSwitchStyle}" VerticalAlignment="Center" />
+                    </Grid>
+                </Border>
+                <Border Style="{StaticResource SettingRowStyle}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Margin="0,0,16,0">
+                            <TextBlock Text="Сворачивать в трей при закрытии окна" Style="{StaticResource SettingTitleStyle}" />
+                            <TextBlock Text="Крестик скрывает окно, движок продолжает работать. Полный выход — кнопка «Выход» в боковой панели или в меню трея." Style="{StaticResource SettingDescStyle}" />
+                        </StackPanel>
+                        <ToggleButton Grid.Column="1" x:Name="MinimizeToTrayToggle" Style="{StaticResource ToggleSwitchStyle}" VerticalAlignment="Center" />
+                    </Grid>
+                </Border>
+                <Border Style="{StaticResource SettingRowStyle}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Margin="0,0,16,0">
+                            <TextBlock Text="Запускать при входе в Windows" Style="{StaticResource SettingTitleStyle}" />
+                            <TextBlock Text="Добавляет NetEngine в автозагрузку текущего пользователя (HKCU\...\Run) с параметром --minimized." Style="{StaticResource SettingDescStyle}" />
+                        </StackPanel>
+                        <ToggleButton Grid.Column="1" x:Name="AutoStartToggle" Style="{StaticResource ToggleSwitchStyle}" VerticalAlignment="Center" />
+                    </Grid>
+                </Border>
+
+                <!-- Scanning & probes -->
+                <TextBlock Text="СКАНИРОВАНИЕ И ПРОВЕРКА ИНТЕРНЕТА" Style="{StaticResource GroupTitleStyle}" Margin="2,18,0,10" />
+                <Border Style="{StaticResource SettingRowStyle}">
+                    <StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="190" />
+                                <ColumnDefinition Width="18" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="190" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Margin="0,0,14,0">
+                                <TextBlock Text="Частота поиска процессов" Style="{StaticResource SettingTitleStyle}" />
+                                <TextBlock Text="Как быстро новые процессы подхватываются правилами." Style="{StaticResource SettingDescStyle}" />
+                            </StackPanel>
+                            <ComboBox Grid.Column="1" x:Name="ProcessScanCombo" Style="{StaticResource ComboBoxStyle}" VerticalAlignment="Center">
+                                <ComboBoxItem Content="500 мс" Tag="500" />
+                                <ComboBoxItem Content="750 мс" Tag="750" />
+                                <ComboBoxItem Content="1000 мс" Tag="1000" />
+                                <ComboBoxItem Content="1500 мс" Tag="1500" />
+                            </ComboBox>
+                            <StackPanel Grid.Column="3" Margin="0,0,14,0">
+                                <TextBlock Text="Частота обновления сетей" Style="{StaticResource SettingTitleStyle}" />
+                                <TextBlock Text="Интервал опроса адаптеров, адресов и счётчиков скорости." Style="{StaticResource SettingDescStyle}" />
+                            </StackPanel>
+                            <ComboBox Grid.Column="4" x:Name="NetworkScanCombo" Style="{StaticResource ComboBoxStyle}" VerticalAlignment="Center">
+                                <ComboBoxItem Content="1 секунда" Tag="1000" />
+                                <ComboBoxItem Content="2 секунды" Tag="2000" />
+                                <ComboBoxItem Content="3 секунды" Tag="3000" />
+                                <ComboBoxItem Content="5 секунд" Tag="5000" />
+                            </ComboBox>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource SettingRowStyle}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Margin="0,0,16,0">
+                            <TextBlock Text="Проверять реальный доступ в интернет для каждой сети" Style="{StaticResource SettingTitleStyle}" />
+                            <TextBlock Text="NetEngine открывает TCP-соединение через каждый адаптер (IP_UNICAST_IF) к целям ниже. Сеть без ответа считается недоступной: сработает резерв или блокировка. Отключите, если ваша сеть блокирует эти адреса." Style="{StaticResource SettingDescStyle}" />
+                        </StackPanel>
+                        <ToggleButton Grid.Column="1" x:Name="RequireProbeToggle" Style="{StaticResource ToggleSwitchStyle}" VerticalAlignment="Center" />
+                    </Grid>
+                </Border>
+
+                <Border Style="{StaticResource SettingRowStyle}">
+                    <StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="14" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="14" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Интервал проверки, сек" Style="{StaticResource FieldLabelStyle}" />
+                                <TextBox x:Name="ProbeIntervalBox" Style="{StaticResource InputTextBoxStyle}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Таймаут одной цели, мс" Style="{StaticResource FieldLabelStyle}" />
+                                <TextBox x:Name="ProbeTimeoutBox" Style="{StaticResource InputTextBoxStyle}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="4">
+                                <TextBlock Text="Цели проверки IPv4 (host:port)" Style="{StaticResource FieldLabelStyle}" />
+                                <TextBox x:Name="ProbeV4Box" Style="{StaticResource InputTextBoxStyle}" AcceptsReturn="True" TextWrapping="Wrap" Height="68" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" />
+                            </StackPanel>
+                        </Grid>
+                        <TextBlock Style="{StaticResource SettingDescStyle}" Margin="0,8,0,0" Text="Цели перечисляются по одной в строке. Для IPv6 используйте формат [адрес]:порт. Проверка идёт по TCP-рукопожатию, без передачи данных. По умолчанию: 750 мс для процессов, 2 секунды для сетей." />
+                        <TextBlock Text="Цели проверки IPv6 ([адрес]:порт), по одной в строке" Style="{StaticResource FieldLabelStyle}" Margin="0,12,0,5" />
+                        <TextBox x:Name="ProbeV6Box" Style="{StaticResource InputTextBoxStyle}" AcceptsReturn="True" TextWrapping="Wrap" Height="58" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Routing -->
+                <TextBlock Text="МАРШРУТИЗАЦИЯ" Style="{StaticResource GroupTitleStyle}" Margin="2,18,0,10" />
+                <Border Style="{StaticResource SettingRowStyle}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Margin="0,0,16,0">
+                            <TextBlock Text="Локальный и LAN-трафик — через системный маршрут" Style="{StaticResource SettingTitleStyle}" />
+                            <TextBlock Text="Loopback (127.0.0.1, ::1), link-local и приватные сети (10/8, 172.16/12, 192.168/16, fc00::/7) не привязываются к выбранной сети приложения. Это нужно для локального веб-интерфейса торрент-клиента, локальных пиров и связи с роутером." Style="{StaticResource SettingDescStyle}" />
+                        </StackPanel>
+                        <ToggleButton Grid.Column="1" x:Name="SkipLocalToggle" Style="{StaticResource ToggleSwitchStyle}" VerticalAlignment="Center" />
+                    </Grid>
+                </Border>
+                <Border Style="{StaticResource SettingRowStyle}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Margin="0,0,16,0">
+                            <TextBlock Text="Строгий режим по умолчанию для новых правил" Style="{StaticResource SettingTitleStyle}" />
+                            <TextBlock Text="Начальное значение тумблера «Строгий режим» в редакторе правил: если привязка к сети не удалась, соединение блокируется, а не идёт через системный маршрут." Style="{StaticResource SettingDescStyle}" />
+                        </StackPanel>
+                        <ToggleButton Grid.Column="1" x:Name="DefaultFailClosedToggle" Style="{StaticResource ToggleSwitchStyle}" VerticalAlignment="Center" />
+                    </Grid>
+                </Border>
+
+                <!-- VPN -->
+                <TextBlock Text="ОБНАРУЖЕНИЕ VPN" Style="{StaticResource GroupTitleStyle}" Margin="2,18,0,10" />
+                <Border Style="{StaticResource SettingRowStyle}">
+                    <StackPanel>
+                        <TextBlock Text="Шаблоны имён VPN-адаптеров" Style="{StaticResource SettingTitleStyle}" />
+                        <TextBlock Style="{StaticResource SettingDescStyle}" Text="По одному шаблону в строке, без учёта регистра. Совпадение с именем или описанием адаптера помечает его как VPN: такие сети показываются отдельно, а тумблер «Обход VPN» не даёт правилу молча переключиться в активный VPN при обрыве выбранной сети." />
+                        <TextBox x:Name="VpnPatternsBox" Style="{StaticResource InputTextBoxStyle}" AcceptsReturn="True" TextWrapping="Wrap" Height="96" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" Margin="0,10,0,0" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Maintenance -->
+                <TextBlock Text="ОБСЛУЖИВАНИЕ И ДАННЫЕ" Style="{StaticResource GroupTitleStyle}" Margin="2,18,0,10" />
+                <Border Style="{StaticResource SettingRowStyle}">
+                    <StackPanel>
+                        <TextBlock Text="Файлы и диагностика" Style="{StaticResource SettingTitleStyle}" />
+                        <TextBlock x:Name="DataPathText" Style="{StaticResource SettingDescStyle}" Margin="0,4,0,0" FontFamily="Cascadia Mono, Consolas" FontSize="11.5" />
+                        <TextBlock x:Name="NativeStatusText" Style="{StaticResource SettingDescStyle}" Margin="0,5,0,0" />
+                        <WrapPanel Margin="0,12,0,0">
+                            <Button Style="{StaticResource SecondaryButtonStyle}" Content="Открыть папку данных" Click="OpenData_Click" Margin="0,0,8,8" />
+                            <Button Style="{StaticResource PrimaryButtonStyle}" Click="Diagnostics_Click" Margin="0,0,8,8">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE9F9;" FontFamily="Segoe MDL2 Assets" FontSize="12" VerticalAlignment="Center" Foreground="#051320" />
+                                    <TextBlock Text="Собрать диагностику" FontSize="13" Margin="8,0,0,0" Foreground="#051320" />
+                                </StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource SecondaryButtonStyle}" Content="Экспорт правил…" Click="ExportRules_Click" Margin="0,0,8,8" />
+                            <Button Style="{StaticResource SecondaryButtonStyle}" Content="Импорт правил…" Click="ImportRules_Click" Margin="0,0,8,8" />
+                        </WrapPanel>
+                        <TextBlock Style="{StaticResource SettingDescStyle}" Text="Диагностика — это локальный ZIP с журналами, настройками, правилами и списком адаптеров. Он никуда не отправляется автоматически. Импорт добавляет правила из файла к текущим." />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource SettingRowStyle}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Margin="0,0,16,0">
+                            <TextBlock Text="Права администратора" Style="{StaticResource SettingTitleStyle}" />
+                            <TextBlock x:Name="ElevationHint" Style="{StaticResource SettingDescStyle}" />
+                        </StackPanel>
+                        <Button Grid.Column="1" x:Name="RelaunchElevatedButton" Style="{StaticResource SecondaryButtonStyle}" Content="Перезапустить от администратора" Click="RelaunchElevated_Click" VerticalAlignment="Center" />
+                    </Grid>
+                </Border>
+
+                <Border Style="{StaticResource SettingRowStyle}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource SettingTitleStyle}">
+                            <Run Text="NetEngine " /><Run Text="{Binding Version, Mode=OneWay}" /><Run Text=" · открытый проект (MIT)" />
+                        </TextBlock>
+                        <TextBlock Style="{StaticResource SettingDescStyle}" Text="Маршрутизация приложений по сетям для Windows 10/11 x64. Ядро не использует VPN и не отправляет трафик на сторонние серверы: приложение лишь привязывает сокеты к выбранному вами адаптеру через IP_UNICAST_IF / IPV6_UNICAST_IF. Исходный код, правила и настройки полностью локальны." />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Footer -->
+        <Border Grid.Row="1" BorderBrush="{StaticResource SidebarSeparatorBrush}" BorderThickness="0,1,0,0" Padding="0,14,0,16" Margin="0,0,0,0" Background="{StaticResource BgBrush}">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Style="{StaticResource SecondaryButtonStyle}" Content="Сбросить изменения" Click="Reset_Click" MinWidth="150" Margin="0,0,10,0" />
+                <Button Style="{StaticResource PrimaryButtonStyle}" Click="Save_Click" MinWidth="190">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE74E;" FontFamily="Segoe MDL2 Assets" FontSize="12" VerticalAlignment="Center" Foreground="#051320" />
+                        <TextBlock Text="Сохранить настройки" FontSize="13.5" FontWeight="SemiBold" Margin="8,0,0,0" Foreground="#051320" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

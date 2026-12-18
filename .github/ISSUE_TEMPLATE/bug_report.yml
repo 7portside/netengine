@@ -1,0 +1,73 @@
+name: Сообщение об ошибке
+description: Что-то работает не так, как ожидалось
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Спасибо за отчёт! Не прикладывайте личные данные из логов без необходимости.
+        Для проблем с маршрутизацией приложите ZIP из «Настройки → Собрать диагностику».
+  - type: input
+    id: version
+    attributes:
+      label: Версия NetEngine
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Версия Windows и разрядность
+      placeholder: "Windows 11 23H2 x64"
+    validations:
+      required: true
+  - type: dropdown
+    id: network
+    attributes:
+      label: Какие сети использовались
+      multiple: true
+      options:
+        - Wi-Fi
+        - Ethernet
+        - USB-модем телефона (Android)
+        - USB-модем телефона (iPhone)
+        - VPN (WireGuard / OpenVPN / WARP / другое)
+        - Другое
+  - type: textarea
+    id: what
+    attributes:
+      label: Что произошло
+      description: Опишите фактическое поведение, текст ошибки из карточки правила или журнала.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Шаги воспроизведения
+      placeholder: |
+        1. Запустить NetEngine...
+        2. Добавить правило...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Ожидаемое поведение
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Диагностика
+      description: При необходимости приложите ZIP-отчёт (перетащите файл в поле) или его фрагменты.
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Проверки
+      options:
+        - label: Я проверил(а), что использую последнюю версию из Releases
+        - label: Я искал(а) похожие issue

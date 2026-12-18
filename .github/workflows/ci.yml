@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-test:
+    runs-on: windows-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 9
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+
+      - name: Build native runtime (x64 + x86)
+        shell: pwsh
+        run: ./scripts/build-native.ps1
+
+      - name: Build managed projects
+        shell: pwsh
+        run: dotnet build NetEngine.sln -c Release --nologo
+
+      - name: Run unit tests
+        shell: pwsh
+        run: dotnet test tests/NetEngine.Core.Tests/NetEngine.Core.Tests.csproj -c Release --no-build --nologo --logger "console;verbosity=normal"
+
+      - name: Publish self-contained build
+        shell: pwsh
+        run: |
+          dotnet publish src/NetEngine.App/NetEngine.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false -p:DebugType=None -p:DebugSymbols=false -o dist/NetEngine-win-x64 --nologo
+          Compress-Archive -Path dist/NetEngine-win-x64/* -DestinationPath dist/NetEngine-win-x64-ci.zip -CompressionLevel Optimal
+
+      - name: Upload CI build
+        uses: actions/upload-artifact@v4
+        with:
+          name: NetEngine-win-x64-ci
+          path: dist/NetEngine-win-x64-ci.zip
+          retention-days: 7

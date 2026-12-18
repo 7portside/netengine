@@ -1,0 +1,192 @@
+<Window x:Class="NetEngine.App.Views.RuleEditorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Правило маршрутизации"
+        Width="760" Height="860"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        ResizeMode="NoResize" ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
+        FontFamily="Segoe UI Variable Text, Segoe UI" Foreground="{StaticResource TextBrush}"
+        PreviewKeyDown="Window_PreviewKeyDown">
+    <Window.Resources>
+        <Style x:Key="FieldLabelStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+            <Setter Property="Margin" Value="0,12,0,5" />
+        </Style>
+        <Style x:Key="SectionLabelStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="10.5" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+            <Setter Property="Margin" Value="0,4,0,2" />
+        </Style>
+        <Style x:Key="HintStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,5,0,0" />
+        </Style>
+    </Window.Resources>
+
+    <Border Background="#0C1322" BorderBrush="{StaticResource BorderStrongBrush}" BorderThickness="1" CornerRadius="16" Margin="14">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="28" ShadowDepth="0" Opacity="0.55" Color="#000000" />
+        </Border.Effect>
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- Header -->
+            <Border Grid.Row="0" BorderBrush="{StaticResource SidebarSeparatorBrush}" BorderThickness="0,0,0,1" Padding="24,19,16,16" MouseLeftButtonDown="Header_MouseLeftButtonDown" Background="Transparent">
+                <Grid>
+                    <StackPanel>
+                        <TextBlock x:Name="TitleText" Text="Новое правило" FontSize="19" FontWeight="SemiBold" />
+                        <TextBlock x:Name="SubtitleText" Text="Куда направлять трафик приложения и как вести себя при обрывах сети" FontSize="12" Foreground="{StaticResource TextMutedBrush}" Margin="0,3,0,0" />
+                    </StackPanel>
+                    <Button Style="{StaticResource IconButtonStyle}" Click="Cancel_Click" HorizontalAlignment="Right" VerticalAlignment="Top" ToolTip="Закрыть (Esc)" AutomationProperties.Name="Закрыть окно">
+                        <TextBlock Text="&#xE8BB;" FontFamily="Segoe MDL2 Assets" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+                    </Button>
+                </Grid>
+            </Border>
+
+            <!-- Body -->
+            <ScrollViewer Grid.Row="1" x:Name="FormScroll" VerticalScrollBarVisibility="Auto" Padding="24,14,18,8">
+                <StackPanel>
+                    <TextBlock Text="ПРИЛОЖЕНИЕ" Style="{StaticResource SectionLabelStyle}" />
+
+                    <TextBlock Text="Название правила" Style="{StaticResource FieldLabelStyle}" Margin="0,6,0,5" />
+                    <TextBox x:Name="NameBox" Style="{StaticResource InputTextBoxStyle}" />
+
+                    <TextBlock Text="Исполняемый файл (нужен для кнопки «Запустить»)" Style="{StaticResource FieldLabelStyle}" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="ExeBox" Style="{StaticResource InputTextBoxStyle}" />
+                        <Button Grid.Column="1" Style="{StaticResource SecondaryButtonStyle}" Content="Обзор…" Click="BrowseExe_Click" Margin="8,0,0,0" MinHeight="38" />
+                    </Grid>
+                    <TextBlock Style="{StaticResource HintStyle}" Text="Можно не указывать: правило работает и с уже запущенными процессами, подобранными по имени." />
+
+                    <TextBlock Text="Имена процессов" Style="{StaticResource FieldLabelStyle}" />
+                    <TextBox x:Name="ProcessesBox" Style="{StaticResource InputTextBoxStyle}" AcceptsReturn="True" TextWrapping="Wrap" Height="76" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" />
+                    <TextBlock Style="{StaticResource HintStyle}" Text="Через запятую или с новой строки, например: steam.exe, steamwebhelper.exe. Поддерживаются шаблоны * и ? (gameoverlayui*.exe)." />
+
+                    <Border Height="1" Background="{StaticResource SidebarSeparatorBrush}" Margin="0,18,0,8" />
+                    <TextBlock Text="СЕТЬ И МАРШРУТ" Style="{StaticResource SectionLabelStyle}" />
+
+                    <TextBlock Text="Куда направлять трафик" Style="{StaticResource FieldLabelStyle}" />
+                    <ComboBox x:Name="TargetCombo" Style="{StaticResource ComboBoxStyle}" DisplayMemberPath="Display" SelectionChanged="TargetCombo_SelectionChanged" />
+
+                    <Grid Margin="0,2,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="14" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Если сеть недоступна" Style="{StaticResource FieldLabelStyle}" />
+                            <ComboBox x:Name="FallbackCombo" Style="{StaticResource ComboBoxStyle}" DisplayMemberPath="Display" SelectionChanged="FallbackCombo_SelectionChanged" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Резервная сеть" Style="{StaticResource FieldLabelStyle}" />
+                            <ComboBox x:Name="FallbackAdapterCombo" Style="{StaticResource ComboBoxStyle}" DisplayMemberPath="Display" />
+                        </StackPanel>
+                    </Grid>
+                    <TextBlock x:Name="FallbackHint" Style="{StaticResource HintStyle}" Text="Резерв используется только пока выбранная сеть не в сети. Когда она вернётся, приложение вернётся на неё (для новых соединений)." />
+
+                    <!-- VPN bypass -->
+                    <Border x:Name="BypassCard" Background="{StaticResource VioletSoftBrush}" BorderBrush="{StaticResource VioletBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="14,12" Margin="0,16,0,0">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Border Width="36" Height="36" CornerRadius="10" Background="#2D2760" VerticalAlignment="Top">
+                                <TextBlock Style="{StaticResource GlyphStyle}" Text="&#xE83D;" FontSize="16" Foreground="{StaticResource VioletBrush}" />
+                            </Border>
+                            <StackPanel Grid.Column="1" Margin="12,0,14,0">
+                                <TextBlock Text="Обход VPN" FontSize="14" FontWeight="SemiBold" />
+                                <TextBlock x:Name="BypassHint" Style="{StaticResource HintStyle}" Margin="0,4,0,0" Foreground="#C7D2FE"
+                                           Text="Трафик приложения идёт напрямую через выбранную сеть, даже когда включён VPN. Остальные приложения остаются в VPN. Если сеть пропадёт при активном VPN — трафик остановится, а не уйдёт в VPN." />
+                            </StackPanel>
+                            <ToggleButton Grid.Column="2" x:Name="BypassToggle" Style="{StaticResource ToggleSwitchStyle}" VerticalAlignment="Center" Click="BypassToggle_Click" />
+                        </Grid>
+                    </Border>
+
+                    <!-- Strict mode -->
+                    <Border Background="{StaticResource InputBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="12" Padding="14,11" Margin="0,10,0,0">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Margin="0,0,14,0">
+                                <TextBlock Text="Строгий режим" FontSize="13.5" FontWeight="SemiBold" />
+                                <TextBlock Style="{StaticResource HintStyle}" Margin="0,3,0,0" Text="Если не удалось привязать соединение к выбранной сети, блокировать его, а не отпускать через системный маршрут (защита от утечек)." />
+                            </StackPanel>
+                            <ToggleButton Grid.Column="1" x:Name="FailClosedToggle" Style="{StaticResource ToggleSwitchStyle}" VerticalAlignment="Center" />
+                        </Grid>
+                    </Border>
+
+                    <Border Height="1" Background="{StaticResource SidebarSeparatorBrush}" Margin="0,18,0,8" />
+                    <TextBlock Text="ЗАПУСК И АВТОПОДКЛЮЧЕНИЕ" Style="{StaticResource SectionLabelStyle}" />
+
+                    <Grid Margin="0,2,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="14" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Аргументы запуска" Style="{StaticResource FieldLabelStyle}" />
+                            <TextBox x:Name="ArgsBox" Style="{StaticResource InputTextBoxStyle}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Рабочая папка" Style="{StaticResource FieldLabelStyle}" />
+                            <TextBox x:Name="WorkDirBox" Style="{StaticResource InputTextBoxStyle}" />
+                        </StackPanel>
+                    </Grid>
+                    <TextBlock Style="{StaticResource HintStyle}" Text="Аргументы и рабочая папка используются только кнопкой «Запустить». Если папка не указана, берётся папка exe-файла." />
+
+                    <Border Background="{StaticResource InputBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="12" Padding="14,11" Margin="0,12,0,0">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Margin="0,0,14,0">
+                                <TextBlock Text="Подключаться автоматически" FontSize="13.5" FontWeight="SemiBold" />
+                                <TextBlock Style="{StaticResource HintStyle}" Margin="0,3,0,0" Text="Пока движок работает, находить запущенные процессы по имени и подключать к ним маршрутизацию. Выключите, если хотите подключать процессы вручную кнопкой «Подключить»." />
+                            </StackPanel>
+                            <ToggleButton Grid.Column="1" x:Name="AutoAttachToggle" Style="{StaticResource ToggleSwitchStyle}" VerticalAlignment="Center" />
+                        </Grid>
+                    </Border>
+
+                    <!-- Error -->
+                    <Border x:Name="ErrorPanel" Background="{StaticResource RedSoftBrush}" BorderBrush="{StaticResource RedBorderBrush}" BorderThickness="1" CornerRadius="9" Padding="11,8" Margin="0,14,0,0" Visibility="Collapsed">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource GlyphStyle}" Text="&#xE7BA;" FontSize="12" Foreground="{StaticResource RedBrush}" Margin="0,0,8,0" />
+                            <TextBlock x:Name="ErrorText" Foreground="{StaticResource RedBrush}" FontSize="12.5" TextWrapping="Wrap" MaxWidth="620" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- Footer -->
+            <Border Grid.Row="2" BorderBrush="{StaticResource SidebarSeparatorBrush}" BorderThickness="0,1,0,0" Padding="24,14">
+                <Grid>
+                    <TextBlock Text="Правило сохраняется в rules.json и может быть отредактировано вручную" FontSize="11" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button Style="{StaticResource SecondaryButtonStyle}" Content="Отмена" Click="Cancel_Click" MinWidth="96" Margin="0,0,8,0" />
+                        <Button x:Name="SaveButton" Style="{StaticResource PrimaryButtonStyle}" Content="Сохранить правило" Click="Save_Click" MinWidth="150" IsDefault="False" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+    </Border>
+</Window>

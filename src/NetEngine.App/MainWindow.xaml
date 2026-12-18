@@ -1,0 +1,117 @@
+<Window x:Class="NetEngine.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="NetEngine"
+        Icon="Assets/app.ico"
+        Width="1440" Height="900"
+        MinWidth="1160" MinHeight="720"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource BgBrush}"
+        Foreground="{StaticResource TextBrush}"
+        FontFamily="Segoe UI Variable Text, Segoe UI"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Display">
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="236" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- ============ Sidebar ============ -->
+        <Border Grid.Column="0" Background="{StaticResource SidebarBrush}" BorderBrush="{StaticResource SidebarSeparatorBrush}" BorderThickness="0,0,1,0">
+            <DockPanel LastChildFill="True">
+                <!-- Logo -->
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="20,24,16,26">
+                    <Border Width="42" Height="42" CornerRadius="11" Background="{StaticResource AccentSoftBrush}">
+                        <Image Source="Assets/app.ico" Width="34" Height="34" RenderOptions.BitmapScalingMode="HighQuality" />
+                    </Border>
+                    <StackPanel Margin="12,1,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="NetEngine" FontSize="19" FontWeight="Bold" Foreground="{StaticResource TextBrush}" />
+                        <TextBlock Text="TRAFFIC SPLIT" FontSize="9.5" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" Margin="1,2,0,0" />
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- Bottom status -->
+                <StackPanel DockPanel.Dock="Bottom" Margin="14,10,14,16">
+                    <Border Background="{StaticResource CardBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="12" Padding="12,11" Margin="0,0,0,10">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse Width="9" Height="9" Fill="{Binding EngineStatusBrush}" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding EngineStatusTitle}" FontWeight="SemiBold" FontSize="13" Margin="8,0,0,0" Foreground="{StaticResource TextBrush}" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding EngineStatusDetail}" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" Margin="17,4,0,0" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Border>
+                    <Button Style="{StaticResource GhostButtonStyle}" Click="ExitButton_Click" HorizontalContentAlignment="Left" Padding="10,7" MinHeight="32" ToolTip="Полностью закрыть NetEngine и остановить движок" AutomationProperties.Name="Выход">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE7E8;" FontFamily="Segoe MDL2 Assets" FontSize="13" VerticalAlignment="Center" Foreground="{StaticResource TextMutedBrush}" />
+                            <TextBlock Text="Выход" FontSize="12.5" Margin="10,0,0,0" Foreground="{StaticResource TextMutedBrush}" />
+                        </StackPanel>
+                    </Button>
+                    <TextBlock Text="{Binding Version, StringFormat=v{0}}" FontSize="11" Foreground="{StaticResource TextMutedBrush}" Margin="12,6,0,0" />
+                </StackPanel>
+
+                <!-- Navigation -->
+                <StackPanel Margin="0,0,0,0">
+                    <RadioButton x:Name="NavDashboard" Style="{StaticResource NavRadioStyle}" Tag="&#xE80F;" Content="Панель управления" GroupName="Nav" IsChecked="True" Checked="Nav_Checked" />
+                    <RadioButton x:Name="NavRules" Style="{StaticResource NavRadioStyle}" Tag="&#xE71D;" Content="Приложения" GroupName="Nav" Checked="Nav_Checked" />
+                    <RadioButton x:Name="NavNetworks" Style="{StaticResource NavRadioStyle}" Tag="&#xE774;" Content="Сети" GroupName="Nav" Checked="Nav_Checked" />
+                    <RadioButton x:Name="NavLogs" Style="{StaticResource NavRadioStyle}" Tag="&#xE8A5;" Content="Журнал" GroupName="Nav" Checked="Nav_Checked" />
+                    <RadioButton x:Name="NavSettings" Style="{StaticResource NavRadioStyle}" Tag="&#xE713;" Content="Настройки" GroupName="Nav" Checked="Nav_Checked" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- ============ Main area ============ -->
+        <Grid Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- Header -->
+            <Border Grid.Row="0" BorderBrush="{StaticResource SidebarSeparatorBrush}" BorderThickness="0,0,0,1" Padding="28,22,28,16">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                        <TextBlock x:Name="HeaderTitle" Text="Панель управления" FontSize="25" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" />
+                        <TextBlock x:Name="HeaderSubtitle" Text="Сети, приложения и маршруты в одном месте" FontSize="13" Foreground="{StaticResource TextMutedBrush}" Margin="0,4,0,0" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Style="{StaticResource GhostButtonStyle}" Click="Admin_Click" Visibility="{Binding ShowAdminButton, Converter={StaticResource BoolToVis}}"
+                                ToolTip="Перезапустить NetEngine с правами администратора, чтобы управлять приложениями, запущенными от администратора"
+                                Padding="11,7" Margin="0,0,8,0" MinHeight="34" AutomationProperties.Name="Запустить от администратора">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE83D;" FontFamily="Segoe MDL2 Assets" FontSize="13" VerticalAlignment="Center" Foreground="{StaticResource AmberBrush}" />
+                                <TextBlock Text="Запустить от администратора" FontSize="12.5" Margin="8,0,0,0" Foreground="{StaticResource TextSecondaryBrush}" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource BaseButtonStyle}" Click="EngineToggle_Click" IsEnabled="{Binding CanToggleEngine}"
+                                Background="{Binding EngineButtonBackground}" Foreground="{Binding EngineButtonForeground}" BorderBrush="{Binding EngineButtonBorder}"
+                                Padding="17,9" MinHeight="40" AutomationProperties.Name="{Binding EngineToggleText}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{Binding EngineGlyph}" FontFamily="Segoe MDL2 Assets" FontSize="12" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding EngineToggleText}" FontSize="13.5" FontWeight="SemiBold" Margin="9,0,0,0" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Page host -->
+            <ContentControl Grid.Row="1" x:Name="PageHost" Margin="0" Focusable="False" />
+        </Grid>
+
+        <!-- Toast -->
+        <Border Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,30,26" MaxWidth="620"
+                Background="{Binding ToastBackground}" BorderBrush="{Binding ToastBorder}" BorderThickness="1" CornerRadius="11" Padding="15,11"
+                Visibility="{Binding ToastVisible, Converter={StaticResource BoolToVis}}" Panel.ZIndex="50">
+            <TextBlock Text="{Binding ToastText}" Foreground="{Binding ToastForeground}" FontSize="13" TextWrapping="Wrap" />
+        </Border>
+    </Grid>
+</Window>

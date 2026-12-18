@@ -1,0 +1,66 @@
+<UserControl x:Class="NetEngine.App.Views.LogsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="{StaticResource BgBrush}">
+    <Grid Margin="28,20,28,24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" Margin="0,0,0,14">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="Уровень:" FontSize="12.5" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                <ComboBox Style="{StaticResource ComboBoxStyle}" Width="220" SelectedIndex="{Binding LogFilterIndex, Mode=TwoWay}">
+                    <ComboBoxItem Content="Все записи" />
+                    <ComboBoxItem Content="Информация" />
+                    <ComboBoxItem Content="Предупреждения и ошибки" />
+                    <ComboBoxItem Content="Только ошибки" />
+                    <ComboBoxItem Content="Отладка" />
+                </ComboBox>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <TextBlock Text="Прокручивать" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,9,0" />
+                <ToggleButton x:Name="AutoScrollToggle" Style="{StaticResource ToggleSwitchStyle}" IsChecked="True" VerticalAlignment="Center" Margin="0,0,14,0" ToolTip="Автоматически прокручивать к новым записям" />
+                <Button Style="{StaticResource SecondaryButtonStyle}" Click="OpenLogsFolder_Click" Padding="13,7" MinHeight="34" Margin="0,0,8,0">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE838;" FontFamily="Segoe MDL2 Assets" FontSize="12" VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}" />
+                        <TextBlock Text="Папка логов" FontSize="12.5" Margin="7,0,0,0" />
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource SecondaryButtonStyle}" Content="Очистить вид" Click="Clear_Click" Padding="13,7" MinHeight="34" ToolTip="Очистить список на экране. Файлы журнала на диске не удаляются." />
+            </StackPanel>
+        </Grid>
+
+        <Border Grid.Row="1" Style="{StaticResource CardStyle}" Padding="4">
+            <ListBox x:Name="LogList" ItemsSource="{Binding VisibleLogs}" Background="Transparent" BorderThickness="0"
+                     ItemContainerStyle="{StaticResource LogListItemStyle}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                     VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="96" />
+                                <ColumnDefinition Width="62" />
+                                <ColumnDefinition Width="108" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="{Binding TimeText}" FontFamily="Cascadia Mono, Consolas" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Top" Margin="0,1,0,0" />
+                            <TextBlock Grid.Column="1" Text="{Binding LevelLabel}" FontFamily="Cascadia Mono, Consolas" FontSize="11" FontWeight="Bold" Foreground="{Binding LevelBrush}" VerticalAlignment="Top" Margin="0,1,0,0" />
+                            <TextBlock Grid.Column="2" Text="{Binding Source}" FontFamily="Cascadia Mono, Consolas" FontSize="11.5" Foreground="{StaticResource VioletBrush}" VerticalAlignment="Top" Margin="0,1,10,0" TextTrimming="CharacterEllipsis" />
+                            <StackPanel Grid.Column="3">
+                                <TextBlock Text="{Binding Message}" FontSize="12.5" Foreground="{StaticResource TextBrush}" TextWrapping="Wrap" LineHeight="18" />
+                                <TextBlock Text="{Binding Exception}" FontFamily="Cascadia Mono, Consolas" FontSize="11" Foreground="{StaticResource RedBrush}" TextWrapping="Wrap" Margin="0,4,0,0"
+                                           Visibility="{Binding Exception, Converter={StaticResource StringToVis}}" MaxHeight="160" />
+                            </StackPanel>
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Border>
+    </Grid>
+</UserControl>

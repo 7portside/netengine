@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <RootNamespace>NetEngine.E2E</RootNamespace>
+    <AssemblyName>NetEngine.E2E</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\NetEngine.Core\NetEngine.Core.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,16 @@
+<Project>
+  <PropertyGroup>
+    <Version>0.1.0</Version>
+    <Authors>NetEngine contributors</Authors>
+    <Product>NetEngine</Product>
+    <Company>NetEngine</Company>
+    <Copyright>Copyright (c) NetEngine contributors</Copyright>
+    <RepositoryUrl>https://github.com/your-org/netengine</RepositoryUrl>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Deterministic>true</Deterministic>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+  </PropertyGroup>
+</Project>
