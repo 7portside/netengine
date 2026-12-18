@@ -42,7 +42,7 @@ if ($Publish) {
     Invoke-DotNet @('publish', $appProject, '-c', 'Release', '-r', 'win-x64', '--self-contained', 'true',
         '-p:PublishSingleFile=false', '-p:DebugType=None', '-p:DebugSymbols=false', '-o', $dist, '-nologo')
 
-    foreach ($file in @('README.md', 'LICENSE', 'THIRD-PARTY-NOTICES.md')) {
+    foreach ($file in @('README.md', 'README.ru.md', 'LICENSE', 'THIRD-PARTY-NOTICES.md')) {
         $src = Join-Path $root $file
         if (Test-Path $src) { Copy-Item $src (Join-Path $dist $file) -Force }
     }
@@ -58,6 +58,26 @@ if ($Publish) {
     Compress-Archive -Path (Join-Path $dist '*') -DestinationPath $zip -CompressionLevel Optimal
     Write-Host "Published: $dist" -ForegroundColor Green
     Write-Host "Archive:   $zip" -ForegroundColor Green
+
+    # Read version from Directory.Build.props (for installer file names).
+    [xml]$buildProps = Get-Content (Join-Path $root 'Directory.Build.props') -Encoding UTF8
+    $version = ([string]@($buildProps.Project.PropertyGroup)[0].Version).Trim()
+
+    # Installer (Inno Setup 6). GitHub windows-latest ships with ISCC; locally install it with
+    # `winget install JRSoftware.InnoSetup` if it is missing.
+    & (Join-Path $PSScriptRoot 'build-installer.ps1') -Version $version -DistDir $dist
+    if ($LASTEXITCODE -ne 0) { throw 'Installer build failed.' }
+    $setup = Join-Path $distRoot "NetEngine-Setup-$version.exe"
+    if (-not (Test-Path $setup)) { throw "Installer not found: $setup" }
+    Write-Host "Installer: $setup" -ForegroundColor Green
+
+    # SHA-256 checksums next to the release assets.
+    foreach ($artifact in @($zip, $setup)) {
+        $hash = (Get-FileHash $artifact -Algorithm SHA256).Hash.ToLowerInvariant()
+        $line = "$hash  $([System.IO.Path]::GetFileName($artifact))"
+        [System.IO.File]::WriteAllText("$artifact.sha256", $line + "`n", [System.Text.UTF8Encoding]::new($false))
+        Write-Host "SHA-256:   $line"
+    }
 }
 
 Write-Host 'Build complete.' -ForegroundColor Green

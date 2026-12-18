@@ -5,9 +5,13 @@
 <h1 align="center">NetEngine</h1>
 
 <p align="center">
-  <strong>Разделение интернета по приложениям для Windows.</strong><br>
-  Любая доступная сеть — Wi-Fi, Ethernet, USB-модем телефона или VPN — для каждого приложения своя.
-  Steam через один канал, торренты через другой и мимо VPN, остальное — как обычно.
+  <strong>English</strong> · <a href="README.ru.md">Русский</a>
+</p>
+
+<p align="center">
+  <strong>Per-app internet split routing for Windows.</strong><br>
+  Any available network — Wi-Fi, Ethernet, phone USB tethering or a VPN adapter — gets its own app route.
+  Steam over one link, torrents over another (and around the VPN), everything else as usual.
 </p>
 
 <p align="center">
@@ -18,214 +22,217 @@
   <img src="https://img.shields.io/badge/.NET-9-512bd4.svg" alt=".NET 9">
 </p>
 
-> **Это не net-merge и не VPN.** NetEngine не складывает скорость нескольких каналов в один и не шифрует трафик.
-> Он решает другую задачу: каждому приложению — своя сеть. Автопоиск адаптеров, проверка интернета и
-> логика резервных маршрутов вдохновлены net-merge, но ядро маршрутизации здесь per-app.
+> **This is not net-merge and not a VPN.** NetEngine does not bond several links into one faster pipe and does not encrypt traffic. It solves a different problem: every app gets its own network. Adapter auto-discovery, real internet probes and fallback routing are inspired by net-merge, but the routing core here is per-app.
 
-![Панель управления NetEngine](docs/screenshots/dashboard.png)
+![NetEngine dashboard](docs/screenshots/dashboard.png)
 
-## Что умеет
+## Features
 
-- **Автоматически находит все доступные подключения.** Wi-Fi, Ethernet, USB-модем телефона (RNDIS), VPN-адаптеры (WireGuard, Wintun, OpenVPN и другие по настраиваемым шаблонам). Любую из найденных сетей можно выбрать целью правила — привязка не ограничена одним типом подключения. Служебные NDIS-фильтры (QoS, WFP, Native WiFi Filter) отфильтровываются.
-- **Проверяет реальный интернет через каждый адаптер.** TCP-рукопожатие с привязкой к конкретному интерфейсу (`IP_UNICAST_IF` / `IPV6_UNICAST_IF`). Цели, таймауты и интервал проверки настраиваются; проверку можно выключить.
-- **Направляет трафик по приложениям.** Правило сопоставляет процессы (`steam.exe`, `qbittorrent.exe`, шаблоны `gameoverlayui*.exe`), путь к exe или всё вместе. Можно указать сеть, системный маршрут или полную блокировку.
-- **Даёт полный контроль над резервом.** Если выбранная сеть пропала: блокировать, уйти в системный маршрут (возможно, в VPN) или переключиться на выбранную резервную сеть. Строгий режим запрещает утечку через системный маршрут, если привязка сокета не удалась.
-- **Тумблер «Обход VPN».** Торренты идут напрямую через выбранную сеть, пока остальные приложения остаются в VPN. Если сеть пропала при активном VPN, трафик правила останавливается, а не уходит в VPN. См. [«Обход VPN»](#обход-vpn-подробно).
-- **Шаблоны в один клик:** Steam и торрент-клиенты; шаблон подставляет процессы и предлагает активную сеть по умолчанию, а вы в том же диалоге выбираете любую другую — Wi-Fi, Ethernet, USB-модем или VPN.
-- **Живое состояние.** Скорость и график по каждому адаптеру, число направленных и заблокированных соединений по каждому правилу, PID подключённых процессов, ошибки внедрения.
-- **Управление из интерфейса.** Запуск приложения сразу через правило с аргументами и рабочей папкой, ручное подключение к уже запущенным процессам, включение/выключение и приоритет правил (выше в списке — важнее), предупреждение о конфликтах.
-- **Трей, автозагрузка, журнал, диагностика.** Сворачивание в трей, запуск при входе в Windows, экспорт/импорт правил, ZIP с диагностикой (собирается локально и никуда не отправляется).
+- **Automatic discovery of every available connection.** Wi-Fi, Ethernet, phone USB tethering (RNDIS), and VPN adapters (WireGuard, Wintun, OpenVPN and others via configurable name patterns). Any discovered adapter can be a rule target — binding is not tied to a single connection type. Service NDIS filter miniports (QoS, WFP, Native WiFi Filter) are hidden automatically.
+- **Real internet reachability per adapter.** A TCP handshake pinned to a specific interface (`IP_UNICAST_IF` / `IPV6_UNICAST_IF`). Targets, timeout, interval and the probe itself are configurable.
+- **Per-app rules.** Match process names (`steam.exe`, `qbittorrent.exe`, wildcards like `gameoverlayui*.exe`), an executable path, or both. A rule can target an adapter, the system route, or block traffic completely.
+- **Full fallback control.** When the chosen adapter disappears, a rule can block traffic, fall back to the system route (which may be a VPN), or switch to a backup adapter. Strict mode refuses non-local sockets if binding to the adapter fails.
+- **“Bypass VPN” toggle.** Torrents go directly through the chosen physical adapter while everything else stays in the VPN. If the adapter dies while a VPN is active, the rule stops traffic instead of leaking it into the VPN. See [VPN bypass in detail](#vpn-bypass-in-detail).
+- **One-click templates:** Steam and torrent clients. A template fills in processes and suggests the current default adapter; you can pick any other network — Wi-Fi, Ethernet, USB tether or VPN — in the same dialog.
+- **Live status.** Speed and sparkline per adapter, routed and blocked socket counts per rule, attached PIDs and injection errors.
+- **Managed from the UI.** Launch an app straight through its rule (with arguments and working directory), attach a rule to already-running processes, toggle and reorder rules (higher = higher priority), and get conflict warnings.
+- **Installer, portable archive, tray, autostart, logs, diagnostics.** A per-user installer (no admin required) or a portable ZIP, minimize to tray, optional sign-in autostart, rule export/import and a local diagnostics ZIP (never uploaded).
 
-## Скриншоты
+## Screenshots
 
-| Правила и живые счётчики | Редактор правила |
+| Rules and live counters | Rule editor |
 |---|---|
-| ![Правила](docs/screenshots/rules.png) | ![Редактор правила](docs/screenshots/rule-editor.png) |
+| ![Rules](docs/screenshots/rules.png) | ![Rule editor](docs/screenshots/rule-editor.png) |
 
-| Сети | Настройки |
+| Networks | Settings |
 |---|---|
-| ![Сети](docs/screenshots/networks.png) | ![Настройки](docs/screenshots/settings.png) |
+| ![Networks](docs/screenshots/networks.png) | ![Settings](docs/screenshots/settings.png) |
 
-## Как это работает
+## How it works
 
 ```mermaid
 flowchart LR
     subgraph UI["NetEngine.exe (WPF)"]
-        MON["NetworkMonitor<br/>адаптеры + проверка интернета"] --> ENG["EngineService<br/>правила → маршруты"]
+        MON["NetworkMonitor<br/>adapters + internet probes"] --> ENG["EngineService<br/>rules → routes"]
         RULES["RuleStore<br/>rules.json"] --> ENG
-        ENG --> PUB["RuntimeSnapshot<br/>PID, счётчики, ошибки"]
+        ENG --> PUB["RuntimeSnapshot<br/>PIDs, counters, errors"]
     end
-    ENG -->|"shared memory<br/>seqlock + heartbeat"| SHIM["shim.dll в процессе приложения<br/>хуки Winsock"]
-    SHIM -->|"IP_UNICAST_IF / IPV6_UNICAST_IF"| NET["Ethernet 4 (USB-модем)<br/>Wi-Fi · Ethernet · VPN"]
+    ENG -->|"shared memory<br/>seqlock + heartbeat"| SHIM["shim.dll inside the app process<br/>Winsock hooks"]
+    SHIM -->|"IP_UNICAST_IF / IPV6_UNICAST_IF"| NET["Ethernet / Wi-Fi / USB tether / VPN"]
     INJ["ne-inject.exe x64/x86"] -->|"LoadLibraryW + ShimInit"| SHIM
     ENG --> INJ
 ```
 
-1. **Мониторинг сетей** (`NetworkMonitorService`) каждые N секунд собирает `NetworkInterface`, адреса, шлюзы, DNS, счётчики байт и считает скорость. Активным адаптерам периодически отправляется TCP-проверка через конкретный интерфейс.
-2. **Правила** (`RuleStore`) лежат в `rules.json`. `EngineService` при каждом проходе сопоставляет запущенные процессы с включёнными правилами (первое подходящее правило в списке выигрывает) и вычисляет маршрут: `Bind` к адаптеру, `System` или `Block`.
-3. **Внедрение.** Для подходящего процесса создаётся разделяемая память `NetEngine.Shim.v1.<PID>`, затем `ne-inject.exe` нужной разрядности загружает `shim.dll` (x64 или x86) и вызывает `ShimInit`. Запуск из интерфейса делает то же самое с процессом, созданным приостановленным, — до выполнения первой инструкции приложения.
-4. **shim.dll** ставит хуки на Winsock: `socket`, `WSASocketW/A`, `connect`, `WSAConnect`, `WSAConnectByNameW/A`, `WSAConnectByList`, `sendto`, `WSASendTo`, `WSASendMsg`, `closesocket`, `WSAIoctl` (обёртка `ConnectEx`). Перед новым соединением/датаграммой выбирается исходящий интерфейс через `IP_UNICAST_IF` (IPv4) или `IPV6_UNICAST_IF` (IPv6).
-5. **Безопасность при сбое.** Конфигурация читается из shared memory по seqlock. Движок раз в секунду пишет heartbeat; если NetEngine убит или завис более чем на 5 секунд, shim перестаёт применять привязку и возвращает новые сокеты на системный маршрут. При корректной остановке движка привязки снимаются сразу.
+1. **Network monitoring** (`NetworkMonitorService`) collects adapters, addresses, gateways, DNS, byte counters and speeds every N seconds. Active adapters are probed over TCP through their own interface.
+2. **Rules** (`RuleStore`) live in `rules.json`. On every pass `EngineService` matches running processes against enabled rules (the first matching rule wins) and resolves a route: `Bind` to an adapter, `System`, or `Block`.
+3. **Injection.** For a matching process a shared memory block `NetEngine.Shim.v1.<PID>` is created; `ne-inject.exe` of the matching bitness loads `shim.dll` (x64 or x86) and calls `ShimInit`. Launching from the UI does the same to a suspended process before its first instruction runs.
+4. **shim.dll** hooks Winsock: `socket`, `WSASocketW/A`, `connect`, `WSAConnect`, `WSAConnectByNameW/A`, `WSAConnectByList`, `sendto`, `WSASendTo`, `WSASendMsg`, `closesocket`, `WSAIoctl` (wrapping `ConnectEx`). Before a new connection or datagram it selects the egress interface with `IP_UNICAST_IF` (IPv4) or `IPV6_UNICAST_IF` (IPv6).
+5. **Crash safety.** The route config is read from shared memory via a seqlock. The engine writes a heartbeat every second; if NetEngine is killed or hangs for more than 5 seconds, the shim stops applying the binding and new sockets return to the system route. A clean engine stop removes bindings immediately.
 
-Подробности для разработчиков: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Developer deep dive: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (currently in Russian).
 
-## Быстрый старт
+## Quick start
 
-![Быстрый старт: выберите шаблон и сеть](docs/screenshots/quick-start.png)
+![Quick start: pick a template and a network](docs/screenshots/quick-start.png)
 
-1. Скачайте `NetEngine-win-x64.zip` из раздела **Releases**, распакуйте в любую папку и запустите `NetEngine.exe`.
-   Приложение не требует установки. Права администратора не нужны для обычных приложений, запущенных от вашего пользователя; для игр/лаунчеров, запущенных от администратора, используйте кнопку **«Запустить от администратора»** в шапке.
-2. Убедитесь, что нужные подключения активны: Wi-Fi, Ethernet, USB-модем телефона (Android: «USB-модем», iPhone: «Режим модема») или VPN. Все они появятся на панели с типами **WI-FI**, **ETHERNET**, **USB-МОДЕМ / ТЕЛЕФОН**, **VPN** — автоматически, без ручной настройки.
-3. Перейдите в **Приложения**:
-   - **«Шаблон: торренты»** → в поле «Куда направлять трафик» выберите любую сеть (например, USB-модем, Wi-Fi или Ethernet), проверьте, что тумблер **«Обход VPN»** включён, резерв — **«Блокировать»**, строгий режим включён → **«Добавить правило»**. Запущенный qBittorrent/µTorrent/Transmission подключится автоматически.
-   - **«Шаблон Steam»** → выберите сеть для Steam (ту же или другую), при желании укажите путь к `steam.exe`, чтобы появилась кнопка запуска → **«Добавить правило»**. Уже запущенный `steam.exe` подключится автоматически; новые загрузки пойдут через выбранную сеть.
-4. Проверьте карточку правила: зелёный статус **«Маршрут активен»**, в блоке «Процессы» — PID приложения и растущее число соединений.
+1. Download **`NetEngine-Setup-<version>.exe`** from **Releases** and run it (English and Russian UI, per-user install without administrator rights, optional desktop shortcut and autostart). Or grab the portable `NetEngine-win-x64.zip`, unpack it anywhere and run `NetEngine.exe`.
+   No administrator rights are needed for normal apps running as your user; for games/launchers started as administrator, use **“Run as administrator”** in the header.
+2. Make sure the connections you need are active: Wi-Fi, Ethernet, phone USB tethering (Android: “USB tethering”, iPhone: “Personal Hotspot”) or a VPN. They show up on the dashboard automatically as **WI-FI**, **ETHERNET**, **USB TETHER / PHONE**, or **VPN**.
+3. Open **Applications**:
+   - **“Torrents template”** → under “Route traffic to” choose any network (USB tether, Wi-Fi, Ethernet, …), keep **“Bypass VPN”** on, fallback **“Block”**, strict mode on → **“Add rule”**. A running qBittorrent/µTorrent/Transmission attaches automatically.
+   - **“Steam template”** → choose the network for Steam (the same or another one), optionally set the path to `steam.exe` to enable the launch button → **“Add rule”**. A running `steam.exe` attaches automatically; new downloads use the selected network.
+4. Check the rule card: green **“Route active”**, and the Processes block shows PIDs and a growing routed-connection counter.
 
-> Уже открытые соединения остаются на прежнем маршруте. Steam может переоткрыть часть сокетов сам; если приложение держит постоянный пул соединений, перезапустите его после подключения правила.
+> Existing connections stay on their previous route. Steam may reopen some sockets on its own; if an app keeps a long-lived connection pool, restart it after attaching it to a rule.
 
-## Обход VPN подробно
+## VPN bypass in detail
 
-Многие VPN запрещают торрент-трафик и могут разрывать соединение или блокировать аккаунт. NetEngine не выключает ваш VPN-клиент и не управляет им. Вместо этого он **выводит трафик выбранного приложения напрямую через физический адаптер**, даже когда системный маршрут по умолчанию ведёт в VPN:
+Many VPN providers prohibit torrent traffic and may throttle, disconnect, or ban accounts. NetEngine does not turn your VPN client off or control it. Instead it **sends the selected app's traffic directly through the physical adapter**, even when the system default route points into the VPN:
 
-- Сокеты приложения привязываются к интерфейсу телефона/ Ethernet, поэтому VPN-туннель для них не используется. Остальные приложения продолжают работать через VPN.
-- Тумблер **«Обход VPN»** включает дополнительную защиту: если выбранная сеть пропала, а системный маршрут сейчас ведёт в активный VPN, правило переходит в **блокировку**, а не в системный маршрут. Если VPN не активен, резервом может быть системный маршрут или другая сеть — по вашему выбору.
-- **Строгий режим** (по умолчанию включён для шаблона торрентов) блокирует соединение, если `setsockopt` с интерфейсом не сработал, вместо того чтобы молча отпустить его системным маршрутом.
-- В шапке панели управления показывается предупреждение, если найден активный VPN-адаптер.
+- The app's sockets are pinned to the phone/Ethernet interface, so they never use the VPN tunnel. Other apps keep using the VPN.
+- The **“Bypass VPN”** toggle adds a safety net: if the chosen adapter disappears while the system default route goes into an active VPN, the rule switches to **Block** instead of the system route. When no VPN is active, the fallback is whatever you selected — block, system route, or another adapter.
+- **Strict mode** (on by default in the torrents template) blocks a socket if `setsockopt` with the interface fails, rather than silently letting it use the system route.
+- A warning banner appears in the header whenever an active VPN adapter is detected.
 
-**Ограничения, о которых честно стоит знать:**
+**Honest limitations:**
 
-- Если в VPN-клиенте включён **kill switch**, реализованный фильтрами WFP, блокирующими весь трафик вне туннеля, обход не сработает: такой трафик будет заблокирован самим VPN. В этом случае нужно разрешить прямой трафик в настройках VPN (split tunneling / исключить приложение или разрешить физический адаптер) либо использовать VPN на роутере.
-- «Обход VPN» работает для **новых** соединений после подключения shim. Уже установленные соединения остаются там, где были.
-- DNS-имена резолвит системная служба DNS Client через системный маршрут (это только запросы к DNS, не торрент-данные). Если для правила нужен DNS через ту же сеть, это пока не поддерживается.
-- Выбор VPN-адаптера в качестве целевой сети, наоборот, направляет приложение **в VPN**; тумблер обхода для такого правила недоступен.
+- If the VPN client uses a **kill switch** implemented with WFP filters that block all traffic outside the tunnel, bypass will not work: the VPN itself will block that traffic. Allow direct traffic in the VPN settings (split tunnelling / exclude the app or allow the physical adapter) or run the VPN on your router.
+- Bypass works for **new** connections made after the shim is attached. Established connections stay where they were.
+- Hostname resolution is done by the Windows DNS Client service over the system route (DNS queries only, not torrent payload). Per-rule DNS is not supported yet.
+- Selecting a VPN adapter as the target network does the opposite — it sends the app **into** the VPN; the bypass toggle is unavailable for such rules.
 
-## Правила: поля и поведение
+## Rules: fields and behaviour
 
-| Поле | Что делает |
+| Field | Meaning |
 |---|---|
-| Название | Отображается в интерфейсе, журнале и трее. |
-| Исполняемый файл | Нужен для кнопки «Запустить». Необязателен, если процессы подбираются по именам. |
-| Имена процессов | Через запятую или с новой строки. Без учёта регистра; `*` и `?` поддерживаются. Если имя без расширения, добавляется `.exe`. |
-| Куда направлять | Конкретная сеть (включая VPN-адаптеры), системный маршрут или блокировка. |
-| Если сеть недоступна | Блокировать / системный маршрут / другая выбранная сеть. |
-| Резервная сеть | Используется только при режиме «Другая сеть», пока основная недоступна. |
-| Обход VPN | Доступен только для физической сети (не VPN). См. раздел выше. |
-| Строгий режим | Если привязка к интерфейсу не удалась — блокировать соединение. Выключенный режим при неудаче оставляет системный маршрут. |
-| Подключаться автоматически | Пока движок запущен, подключать новые процессы, подходящие по правилу. Выключите, если хотите подключать вручную кнопкой «Подключить». |
-| Аргументы запуска / рабочая папка | Используются кнопкой «Запустить». |
+| Name | Shown in the UI, logs and tray. |
+| Executable | Used by the “Launch” button. Optional if processes are matched by name. |
+| Process names | Comma- or newline-separated. Case-insensitive; `*` and `?` wildcards are supported. Names without an extension get `.exe`. |
+| Route to | A concrete adapter (including VPN adapters), the system route, or a block. |
+| If the network is unavailable | Block / system route / another selected adapter. |
+| Backup adapter | Used only with the “another adapter” fallback while the primary is unavailable. |
+| Bypass VPN | Available only for a physical (non-VPN) adapter. See above. |
+| Strict mode | Block a connection if binding it to the interface fails. When off, a failed bind falls back to the system route. |
+| Attach automatically | While the engine is running, attach new matching processes. Turn off to attach manually with the “Attach” button. |
+| Launch arguments / working directory | Used by the “Launch” button. |
 
-- **Приоритет:** если процесс подходит под несколько правил, срабатывает верхнее. Кнопки ↑/↓ меняют порядок; при пересечении показываются предупреждения «Конфликт».
-- **Движок** можно остановить кнопкой в шапке: все привязки снимаются, уже внедрённый shim переводит новые сокеты на системный маршрут. При повторном запуске движок заново подключает подходящие процессы.
-- **Тумблер на карточке правила** отключает правило: подключённые процессы переводятся на системный маршрут, новые не подключаются.
-- **«Подключить»** на карточке подключает правило к уже запущенным подходящим процессам, даже если автоподключение выключено.
+- **Priority:** if a process matches several rules, the topmost one wins. ↑/↓ buttons reorder rules; overlapping rules produce **Conflict** warnings.
+- **Engine switch** in the header pauses routing: all bindings are removed and the already-injected shim sends new sockets over the system route. Starting the engine again re-attaches matching processes.
+- The **toggle on a rule card** disables that rule: attached processes move to the system route and new processes are not attached.
+- **“Attach”** on a card attaches the rule to already-running matching processes even if automatic attach is disabled.
 
-## Настройки
+## Settings
 
-- **Запуск:** запускать движок при старте приложения, стартовать свёрнутым в трей, сворачивать в трей при закрытии окна, автозагрузка при входе в Windows (`HKCU\Software\Microsoft\Windows\CurrentVersion\Run`).
-- **Сканирование:** частота поиска процессов и обновления сетей, интервал и таймаут проверки интернета, список целей IPv4/IPv6, включение/выключение проверки.
-- **Маршрутизация:** оставлять ли локальный и приватный LAN-трафик на системном маршруте (loopback, link-local, RFC1918/ULA), строгий режим по умолчанию для новых правил.
-- **VPN:** список подстрок для распознавания VPN-адаптеров по имени/описанию.
-- **Обслуживание:** папка данных, ZIP-диагностика, экспорт/импорт правил, перезапуск от администратора.
+- **Startup:** start the engine when the app starts, start minimized to tray, minimize to tray on close, autostart at Windows sign-in (`HKCU\Software\Microsoft\Windows\CurrentVersion\Run`).
+- **Scanning:** process scan and network refresh intervals, internet probe interval/timeout, IPv4/IPv6 target lists, enable/disable probing.
+- **Routing:** keep localhost and private LAN traffic on the system route (loopback, link-local, RFC1918/ULA); default strict mode for new rules.
+- **VPN:** case-insensitive substrings used to recognise VPN adapters by name/description.
+- **Maintenance:** data folder, diagnostics ZIP, rule export/import, relaunch as administrator.
 
-## Где хранятся данные
+## Where data is stored
 
-По умолчанию `%LOCALAPPDATA%\NetEngine`:
+Default: `%LOCALAPPDATA%\NetEngine`.
 
-| Файл | Назначение |
+| File | Purpose |
 |---|---|
-| `settings.json` | Настройки приложения. |
-| `rules.json` | Правила (можно редактировать вручную, формат JSON с комментариями и висячими запятыми). |
-| `logs\netengine.log` | Журнал с прокруткой (до 2 МБ + `.old`). |
-| `logs\shim-<PID>.log` | Отладочный лог shim (только если задана переменная `NETENGINE_SHIM_DEBUG=1`). |
-| `diagnostics\` | Локальные ZIP-отчёты. |
+| `settings.json` | Application settings. |
+| `rules.json` | Rules (hand-editable JSON with comments and trailing commas). |
+| `logs\netengine.log` | Rolling log (2 MB + `.old`). |
+| `logs\shim-<PID>.log` | Shim debug log (only when `NETENGINE_SHIM_DEBUG=1`). |
+| `diagnostics\` | Local ZIP reports. |
 
-Переменная окружения `NETENGINE_DATA_DIR` задаёт другую папку данных (удобно для тестов и портативного запуска).
+Set the `NETENGINE_DATA_DIR` environment variable to use a different data folder (handy for tests and portable setups). The uninstaller removes the program but keeps your rules and settings in `%LOCALAPPDATA%\NetEngine`.
 
-## Сборка из исходников
+## Building from source
 
-Нужны:
+Requirements:
 
 - Windows 10/11 x64;
 - [.NET SDK 9](https://dotnet.microsoft.com/download);
-- CMake 3.20+ и MSVC (Visual Studio 2022 Build Tools с компонентом «Разработка классических приложений на C++»).
+- CMake 3.20+, Ninja and MSVC (Visual Studio 2022 Build Tools with the “Desktop development with C++” workload);
+- [Inno Setup 6](https://jrsoftware.org/isdl.php) (`winget install JRSoftware.InnoSetup`) to build the installer (`-Publish`).
 
 ```powershell
 git clone https://github.com/7portside/netengine.git
 cd netengine
 
-# 1. Нативные компоненты: artifacts\native\x64 и artifacts\native\x86
+# 1. Native components: artifacts\native\x64 and artifacts\native\x86
 .\scripts\build-native.ps1
 
-# 2. Сборка приложения и тестов
+# 2. Build the app and run unit tests
 dotnet build NetEngine.sln -c Release
 dotnet test tests\NetEngine.Core.Tests\NetEngine.Core.Tests.csproj -c Release
 
-# 3. Всё сразу + self-contained публикация в dist\NetEngine-win-x64(.zip)
+# 3. Everything + self-contained publish, ZIP and installer:
+#    dist\NetEngine-win-x64\, dist\NetEngine-win-x64.zip,
+#    dist\NetEngine-Setup-<version>.exe and .sha256 files
 .\scripts\build.ps1 -Publish
 ```
 
-`scripts\build.ps1` умеет `-SkipNative`, `-SkipTests`, `-Publish`. Скрипты намеренно написаны без кириллицы, чтобы одинаково работать в Windows PowerShell 5.1 и PowerShell 7.
+`scripts\build.ps1` supports `-SkipNative`, `-SkipTests`, `-Publish`. The scripts intentionally contain ASCII only so they work in both Windows PowerShell 5.1 and PowerShell 7. `build-native.ps1` runs MSVC via `vcvarsall.bat` with a minimal PATH and builds with Ninja, which is robust on local machines and GitHub runners.
 
-**Ручная проверка маршрутизации** (запускает встроенный `curl.exe` x64 и x86 с внедрённым shim; нужен собранный нативный runtime):
+**Manual routing smoke test** (launches the built-in `curl.exe` x64 and x86 with the injected shim; requires the native runtime to be built):
 
 ```powershell
 dotnet run --project tests\NetEngine.E2E
 ```
 
-Проверяются: привязка к активному адаптеру, доступность loopback при привязке, провал привязки к реальному, но не маршрутизируемому адаптеру, режим блокировки, 32-битный shim и откат на системный маршрут при устаревшем heartbeat. В выводе будет `E2E PASSED`.
+It checks binding to an active adapter, loopback while bound, failure when bound to a real but unrouted adapter, block mode, the 32-bit shim, and the stale-heartbeat fallback to the system route. The final line is `E2E PASSED`.
 
-> Если приложение, в которое уже внедрён `shim.dll`, продолжает работать, файл `shim.dll` в папке сборки заблокирован. Для пересборки закройте это приложение или перезапустите его; в релизной сборке просто распакуйте новую версию в другую папку.
+> If an app with `shim.dll` injected is still running, the `shim.dll` file in the build folder is locked. Close/restart that app before rebuilding; for releases, unpack the new version into a different folder.
 
-## Структура проекта
+## Project structure
 
 ```
-src/NetEngine.Core/          ядро: модели, правила, резолвер, мониторинг сетей, движок, конфиг, диагностика
-src/NetEngine.App/           WPF-приложение: тёмный интерфейс, трей, редактор правил, настройки
-native/shim/                 shim.dll: хуки Winsock, shared memory, seqlock, heartbeat
-native/injector/             ne-inject.exe: LoadLibraryW + ShimInit в целевом процессе
-native/third_party/minhook/  MinHook 1.3.4 (BSD-2-Clause), вендорен
-tests/NetEngine.Core.Tests/  юнит-тесты (xUnit)
-tests/NetEngine.E2E/         ручной сквозной тест с реальным внедрением
-scripts/                     сборка, публикация, генерация иконок
-docs/                        архитектура, скриншоты, решение проблем
-.github/workflows/           CI и релизная сборка
+src/NetEngine.Core/          core: models, rules, resolver, network monitor, engine, config, diagnostics
+src/NetEngine.App/           WPF app: dark UI, tray, rule editor, settings
+native/shim/                 shim.dll: Winsock hooks, shared memory, seqlock, heartbeat
+native/injector/             ne-inject.exe: LoadLibraryW + ShimInit in the target process
+native/third_party/minhook/  MinHook 1.3.4 (BSD-2-Clause), vendored
+installer/NetEngine.iss      Inno Setup installer (English + Russian)
+tests/NetEngine.Core.Tests/  unit tests (xUnit)
+tests/NetEngine.E2E/         manual end-to-end routing test with real injection
+scripts/                     native/managed build, installer, publishing, icon generation
+docs/                        architecture (RU), troubleshooting (RU), screenshots
+.github/workflows/           CI and tagged release builds (ZIP + installer)
 ```
 
-## Ограничения и предупреждения
+## Limitations and warnings
 
-- **Только Windows 10/11 x64.** Целевые процессы x64 и x86. ARM64-процессы не поддерживаются.
-- **Только новые соединения.** Внедрение в уже запущенный процесс не меняет маршрут уже открытых сокетов; для приложений с постоянным пулом соединений может понадобиться перезапуск.
-- **Один TCP-поток не ускоряется.** Это разделение, а не объединение каналов. Несколько соединений (торренты, загрузчики, Steam) распределяются по правилам.
-- **Песочницы CEF/браузеров.** Дочерние процессы вроде `steamwebhelper.exe` могут работать в ограниченной песочнице и отклонять `LoadLibrary` (ошибка 126). Поэтому шаблон Steam подключает только `steam.exe`, который и выполняет загрузки. Sandbox-процессы можно не добавлять в правило; ошибки по ним видны в карточке и журнале. В будущем возможен manual mapping DLL без `LoadLibrary`.
-- **Антивирусы и SmartScreen.** Используется внедрение DLL в процесс — этот приём часто вызывает эвристические срабатывания. Для публичных релизов нужна подпись кода (code signing); неподписанный exe может получить предупреждение SmartScreen. Исходный код полностью открыт.
-- **VPN kill switch** может блокировать обход (см. выше).
-- **DNS** идёт через системную службу DNS Client, а не через выбранный адаптер приложения.
-- **Права.** Для процессов своего пользователя и той же целостности права администратора не нужны. Для приложений, запущенных от администратора, перезапустите NetEngine от администратора.
-- **`shim.dll` загружается в целевой процесс и остаётся там до его завершения.** После остановки движка или падения NetEngine хуки остаются в адресном пространстве, но перестают применять привязку (heartbeat/System mode); полное выгружение происходит при перезапуске приложения.
+- **Windows 10/11 x64 only.** Target processes can be x64 or x86; ARM64 processes are not supported yet.
+- **New connections only.** Injecting into an already-running process does not move existing sockets; apps with persistent connection pools may need a restart.
+- **A single TCP stream is not accelerated.** This is splitting, not bonding. Many connections (torrents, download managers, Steam) are distributed according to your rules.
+- **Browser/CEF sandboxes.** Child processes such as `steamwebhelper.exe` may run in a restricted sandbox and reject `LoadLibrary` (error 126). The Steam template therefore attaches only `steam.exe`, which performs the downloads. You can leave sandboxed helpers out of rules; errors for them are shown on the card and in the log. Manual DLL mapping without `LoadLibrary` is on the roadmap.
+- **Antivirus and SmartScreen.** DLL injection is a technique that often triggers heuristics. The installer and binaries are **not code-signed yet**: SmartScreen may warn about an unknown publisher. Code signing is required before broader public distribution; the source is fully open.
+- **VPN kill switch** may block bypass (see above).
+- **DNS** is resolved by the Windows DNS Client service, not through the app's chosen adapter.
+- **Privileges.** Processes of your own user at the same integrity level need no admin rights. For apps started as administrator, relaunch NetEngine as administrator.
+- **`shim.dll` stays loaded in the target process until it exits.** After stopping the engine or after a NetEngine crash, the hooks remain in the address space but stop applying the binding (System mode / heartbeat); the DLL is fully unloaded when the app restarts. Because of this, updating the installer while games or torrent clients are attached may require closing them or rebooting.
 
-## Приватность и безопасность
+## Privacy and security
 
-NetEngine не имеет аккаунтов, телеметрии и собственных серверов. Он не отправляет трафик куда-либо, кроме как через выбранные вами адаптеры. Наружу выполняются только TCP-проверки интернета на указанные вами адреса (по умолчанию `1.1.1.1:443`, `8.8.8.8:443`, `223.5.5.5:443` и IPv6-аналоги). ZIP-диагностика создаётся локально. Подробнее — [SECURITY.md](SECURITY.md).
+NetEngine has no accounts, telemetry or servers of its own. It sends traffic only through the adapters you select. The only outbound connections it makes are the internet probes to the addresses you configure (by default `1.1.1.1:443`, `8.8.8.8:443`, `223.5.5.5:443` and their IPv6 counterparts). The diagnostics ZIP is created locally and never uploaded. See [SECURITY.md](SECURITY.md) (Russian).
 
-## Решение проблем
+## Troubleshooting
 
-Краткий список — в [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md). Если что-то не работает, сначала загляните в **Журнал** и карточку правила: там видны ошибки инъектора и причина, по которой сеть считается недоступной.
+A short guide lives in [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) (Russian). If something does not work, check the **Log** page and the rule card first: injection errors and the reason an adapter is considered unavailable are shown there.
 
-## Дорожная карта
+## Roadmap
 
-- [ ] Подпись кода и установщик (Inno Setup / MSIX).
-- [ ] Manual mapping `shim.dll` или WFP-фильтры, чтобы работать с песочницами и защищёнными процессами без `LoadLibrary`.
-- [ ] Перенос правил и настроек в интерфейс без перезапуска приложения при обновлении.
-- [ ] DNS через выбранный адаптер (per-rule DNS) и собственный DNS-прокси.
-- [ ] Больше шаблонов: браузеры, Discord, облачные диски, игровые лаунчеры.
-- [ ] CLI для автоматизации и импорта правил.
-- [ ] Локализация интерфейса (EN/ RU) и светлая тема.
-- [ ] ARM64-инжектор.
+- [x] Windows installer (Inno Setup) with English/Russian UI.
+- [ ] Code signing for the app, injector, shim and installer.
+- [ ] Manual mapping of `shim.dll` or WFP filters to work with sandboxes and protected processes without `LoadLibrary`.
+- [ ] Built-in “default internet adapter” control (route all unlisted apps via a chosen adapter without changing Windows interface metrics manually).
+- [ ] Per-rule DNS through the selected adapter.
+- [ ] More templates: browsers, Discord, cloud drives, game launchers.
+- [ ] CLI for automation and rule import.
+- [ ] Localization of the application UI (EN/RU) and a light theme.
+- [ ] ARM64 injector.
 
-## Участие и лицензия
+## Contributing and license
 
-PR и issue приветствуются — см. [CONTRIBUTING.md](CONTRIBUTING.md). Проект распространяется по лицензии [MIT](LICENSE). Сторонние компоненты перечислены в [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+Issues and PRs are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) (Russian). Licensed under the [MIT License](LICENSE). Third-party components are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 ---
 
-<p align="center"><sub>NetEngine · разделяй и маршрутизируй</sub></p>
+<p align="center"><sub>NetEngine · split and route</sub></p>
