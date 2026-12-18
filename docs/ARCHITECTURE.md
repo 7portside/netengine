@@ -147,6 +147,23 @@ sequenceDiagram
 
 Счётчики (`bind_count`, `blocked_count`) читаются раз в секунду; при изменении публикуется `RuntimeSnapshot`.
 
+### 3.3.1. Маршрут для всех остальных приложений (catch-all)
+
+`AppSettings.DefaultRoute` (`DefaultRouteSettings`) задаёт необязательную политику для процессов, не подошедших ни под одно явное правило:
+
+- `Enabled`, `AdapterId`/`AdapterNameHint`, `Fallback` (`System`/`Block`/`Adapter`), `FallbackAdapterId`, `FailClosed`.
+- `ToRule()` превращает настройки в обычный `AppRule` с `TargetKind=Adapter` и фиксированным `DefaultRuleId`, поэтому маршрут вычисляется тем же `RouteResolver` (включая резерв и строгий режим). `Normalize()` выключает функцию, если целевой адаптер не выбран, и сбрасывает `Fallback=Adapter` без резервного id в `System`.
+- В `TickLocked()` сначала ищется явное правило (`ProcessMatcher.FindRule`). Если оно найдено — процесс обслуживается как раньше (явные правила имеют приоритет, даже если `AutoAttach=false` — тогда процесс не подключается и не уходит в catch-all). Если явного правила нет и `DefaultRoute.Enabled`, вычисляется `defaultResolution` один раз за проход.
+- Кандидаты для catch-all отбирает `CanAttachByDefault`:
+  - `ShouldSkip` (PID ≤ 4, сам NetEngine, `ne-inject`, `System`, `Idle`);
+  - `PathAccessible` (защищённые/другие пользователи часто недоступны для чтения пути);
+  - `DefaultProcessFilter.IsExcludedProcessName` — оболочка Windows и критичные компоненты (`explorer.exe`, `SearchHost.exe`, `lsass.exe`, `dwm.exe`, `conhost.exe`, `RuntimeBroker.exe` и т.п.);
+  - `ProcessOwnership.IsCurrentUser(pid)` — токен процесса содержит SID текущего пользователя (`OpenProcessToken` + `TokenUser` + `EqualSid`). Так системные службы и процессы других пользователей не затрагиваются даже при запуске NetEngine от администратора.
+- Успешное внедрение создаёт `Attachment` с `RuleId=null`, `IsDefaultRoute=true`, `RuleName="Остальные приложения"`. Логи — только в `Debug`, чтобы не засорять журнал при десятках процессов. Если `defaultResolution.Mode == System` (адаптер пропал, резерв — системный маршрут), новые процессы не внедряются (это не меняет их маршрут), а уже подключённые получают режим `System` и остаются привязанными к каналу, чтобы автоматически вернуться на адаптер, когда он появится.
+- Если процесс с явным правилом перестаёт ему соответствовать, но подходит под catch-all, его существующий `Attachment` переводится в `IsDefaultRoute=true` (и обратно, если появляется явное правило). При выключении catch-all все фоновые привязки переводятся в `System` и помечаются `IsDefaultRoute=false`.
+- Ошибки внедрения для catch-all складываются в `_failures` с `IsDefaultRoute=true`, повтором через 300 с и **не попадают** в `RuntimeSnapshot.Failures` (UI показывает только ошибки явных правил). При смене настроек catch-all такие записи сбрасываются, чтобы повторная попытка произошла сразу. Явное правило для того же PID игнорирует фоновую запись об ошибке.
+- `AttachmentInfo.IsDefaultRoute` позволяет UI отделить фоновые процессы от правил; `MainViewModel` считает по ним `DefaultAttachmentCount`, `DefaultSockets` и формирует `DefaultRouteSummary`/`Detail` для панели управления, «Приложений» и настроек. `RuleItemVm` по-прежнему фильтрует вложения по `RuleId`.
+
 ### 3.4. Shared memory (`ShimChannel` ↔ `shim_shared.h`)
 
 Имя: `NetEngine.Shim.v1.{pid}` (session-local). Размер 4096 байт, используется 640.
@@ -240,7 +257,10 @@ sequenceDiagram
 
 ## 4. Тестирование
 
-- `tests/NetEngine.Core.Tests` (xUnit): `RouteResolver` (все ветки Fallback/BypassVpn/недоступность), `ProcessMatcher` (wildcards, пути, приоритет, конфликты), `AdapterClassifier`, `ProbeTarget`, `ShimChannel` (layout, seqlock-чётность, heartbeat, строки), нормализация правил/настроек.
+Всего 51 юнит-тест (xUnit).
+
+- `tests/NetEngine.Core.Tests` (xUnit): `RouteResolver` (все ветки Fallback/BypassVpn/недоступность), `ProcessMatcher` (wildcards, пути, приоритет, конфликты), `AdapterClassifier`, `ProbeTarget`, `ShimChannel` (layout, seqlock-чётность, heartbeat, строки), нормализация правил/настроек, `DefaultRouteSettings` и фильтр процессов catch-all.
+- `EngineDefaultRouteTests` — тесты движка с поддельными `ProcessMonitor`, `ShimInjector`, списком адаптеров и проверкой пользователя: приоритет явного правила над catch-all, подключение только подходящих процессов, появление новых процессов, поведение при пропаже/возврате адаптера (Block/System/резерв), возврат в System при выключении функции, скрытие фоновых ошибок и видимость ошибок явных правил.
 - `tests/NetEngine.E2E` (консоль): реально запускает `curl.exe` x64 и x86 с внедрённым shim и проверяет:
   - Bind к активному адаптеру: loopback работает, публичный HTTPS проходит;
   - Bind к реальному, но немаршрутизируемому адаптеру: публичный запрос падает, loopback работает (доказательство привязки);

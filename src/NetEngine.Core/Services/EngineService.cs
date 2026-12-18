@@ -30,6 +30,7 @@ public sealed class EngineService : IDisposable
         public string AppliedSignature { get; set; } = string.Empty;
         public long SocketsBound { get; set; }
         public long SocketsBlocked { get; set; }
+        public bool IsDefaultRoute { get; set; }
     }
 
     private sealed class FailureRecord
@@ -40,6 +41,7 @@ public sealed class EngineService : IDisposable
         public string ProcessName { get; init; } = string.Empty;
         public string Error { get; init; } = string.Empty;
         public bool AccessDenied { get; init; }
+        public bool IsDefaultRoute { get; init; }
         public DateTimeOffset NextRetryUtc { get; init; }
         public DateTimeOffset TimeUtc { get; init; }
     }
@@ -49,6 +51,8 @@ public sealed class EngineService : IDisposable
     private readonly NetworkMonitorService _network;
     private readonly ShimInjector _injector;
     private readonly ProcessMonitor _processMonitor;
+    private readonly Func<IReadOnlyList<AdapterInfo>> _getAdapters;
+    private readonly Func<int, bool> _isCurrentUser;
     private readonly object _gate = new();
     private readonly Dictionary<int, Attachment> _attachments = new();
     private readonly Dictionary<int, FailureRecord> _failures = new();
@@ -69,7 +73,9 @@ public sealed class EngineService : IDisposable
         NetworkMonitorService network,
         ShimInjector injector,
         AppSettings settings,
-        ProcessMonitor? processMonitor = null)
+        ProcessMonitor? processMonitor = null,
+        Func<IReadOnlyList<AdapterInfo>>? adaptersProvider = null,
+        Func<int, bool>? currentUserCheck = null)
     {
         _log = log;
         _rules = rules;
@@ -77,6 +83,8 @@ public sealed class EngineService : IDisposable
         _injector = injector;
         _settings = settings.Clone();
         _processMonitor = processMonitor ?? new ProcessMonitor();
+        _getAdapters = adaptersProvider ?? (() => _network.Adapters);
+        _isCurrentUser = currentUserCheck ?? ProcessOwnership.IsCurrentUser;
 
         _rules.Changed += OnRulesChanged;
         _network.AdaptersUpdated += OnAdaptersUpdated;
@@ -174,10 +182,20 @@ public sealed class EngineService : IDisposable
     {
         lock (_gate)
         {
+            var previousDefault = _settings.DefaultRoute.Clone();
             _settings = settings.Clone();
             if (_disposed)
             {
                 return;
+            }
+
+            // If the catch-all policy changed, let previously failed background injections retry at once.
+            if (!DefaultRouteEquals(previousDefault, _settings.DefaultRoute))
+            {
+                foreach (var pid in _failures.Where(kv => kv.Value.IsDefaultRoute).Select(kv => kv.Key).ToList())
+                {
+                    _failures.Remove(pid);
+                }
             }
 
             if (IsRunning)
@@ -224,7 +242,7 @@ public sealed class EngineService : IDisposable
                 throw new FileNotFoundException($"Файл «{exe}» не найден.", exe);
             }
 
-            var adapters = _network.Adapters;
+            var adapters = _getAdapters();
             var resolution = RouteResolver.Resolve(rule, adapters, RouteResolver.IsVpnActive(adapters));
             var process = ProcessLauncher.StartSuspended(exe, rule.LaunchArguments, string.IsNullOrWhiteSpace(rule.WorkingDirectory) ? null : rule.WorkingDirectory);
             var resumed = false;
@@ -319,7 +337,7 @@ public sealed class EngineService : IDisposable
                 throw new InvalidOperationException("Правило отключено.");
             }
 
-            var adapters = _network.Adapters;
+            var adapters = _getAdapters();
             var resolution = RouteResolver.Resolve(rule, adapters, RouteResolver.IsVpnActive(adapters));
             var processes = _processMonitor.Scan();
             var attached = 0;
@@ -492,7 +510,7 @@ public sealed class EngineService : IDisposable
         }
 
         var rules = _rules.Rules;
-        var adapters = _network.Adapters;
+        var adapters = _getAdapters();
         var vpnActive = RouteResolver.IsVpnActive(adapters);
         var now = DateTimeOffset.UtcNow;
         var processes = _processMonitor.Scan();
@@ -534,6 +552,22 @@ public sealed class EngineService : IDisposable
             }
         }
 
+        // Catch-all policy for every user process without an explicit rule.
+        var defaultSettings = _settings.DefaultRoute;
+        AppRule? defaultRule = null;
+        if (defaultSettings.Enabled)
+        {
+            var candidate = defaultSettings.ToRule();
+            if (candidate.Enabled)
+            {
+                defaultRule = candidate;
+            }
+        }
+
+        ResolvedRoute? defaultResolution = defaultRule is not null
+            ? RouteResolver.Resolve(defaultRule, adapters, vpnActive)
+            : null;
+
         foreach (var proc in processes.OrderBy(p => p.Pid))
         {
             if (ShouldSkip(proc))
@@ -543,56 +577,118 @@ public sealed class EngineService : IDisposable
 
             var rule = ProcessMatcher.FindRule(rules, proc);
 
-            if (_attachments.TryGetValue(proc.Pid, out var att))
+            if (rule is not null)
             {
-                if (rule is null)
+                var res = resolutions[rule.Id];
+                if (_attachments.TryGetValue(proc.Pid, out var existing))
                 {
-                    if (att.RuleId is not null)
+                    var ruleChanged = existing.IsDefaultRoute ||
+                                      existing.RuleId != rule.Id ||
+                                      !string.Equals(existing.RuleName, rule.Name, StringComparison.Ordinal);
+                    var needsApply = ruleChanged ||
+                                     existing.AppliedSignature != res.Signature ||
+                                     existing.SkipLocal != _settings.SkipLocalDestinations ||
+                                     existing.FailClosed != rule.FailClosed ||
+                                     existing.BypassVpn != rule.BypassVpn;
+                    if (needsApply)
                     {
-                        ApplySystemLocked(att);
-                        _log.Info("engine", $"{att.ProcessName} (PID {att.Pid}): правило больше не действует — системный маршрут.");
+                        ApplyRouteLocked(existing, rule, res, announceRuleChange: ruleChanged);
                         changed = true;
                     }
 
                     continue;
                 }
 
-                var res = resolutions[rule.Id];
-                var needsApply = att.RuleId != rule.Id ||
-                                 att.AppliedSignature != res.Signature ||
-                                 att.SkipLocal != _settings.SkipLocalDestinations ||
-                                 att.FailClosed != rule.FailClosed ||
-                                 att.BypassVpn != rule.BypassVpn ||
-                                 !string.Equals(att.RuleName, rule.Name, StringComparison.Ordinal);
-                if (needsApply)
+                if (!rule.AutoAttach)
                 {
-                    var ruleChanged = att.RuleId != rule.Id || !string.Equals(att.RuleName, rule.Name, StringComparison.Ordinal);
-                    ApplyRouteLocked(att, rule, res, announceRuleChange: ruleChanged);
+                    continue;
+                }
+
+                if (_failures.TryGetValue(proc.Pid, out var explicitFailure) &&
+                    explicitFailure.CreationTime == proc.CreationTimeFileTime &&
+                    !explicitFailure.IsDefaultRoute &&
+                    now < explicitFailure.NextRetryUtc)
+                {
+                    continue;
+                }
+
+                TryAttachLocked(proc, rule, res, now);
+                changed = true;
+                continue;
+            }
+
+            // No explicit rule matched: apply the catch-all route if it is enabled.
+            if (defaultRule is not null && defaultResolution is not null)
+            {
+                var hasAttachment = _attachments.TryGetValue(proc.Pid, out var existing);
+                var eligible = (hasAttachment && existing!.IsDefaultRoute) || CanAttachByDefault(proc);
+
+                if (eligible)
+                {
+                    if (hasAttachment)
+                    {
+                        var needsApply = !existing!.IsDefaultRoute ||
+                                         existing.RuleId is not null ||
+                                         existing.AppliedSignature != defaultResolution.Signature ||
+                                         existing.SkipLocal != _settings.SkipLocalDestinations ||
+                                         existing.FailClosed != defaultRule.FailClosed ||
+                                         existing.BypassVpn ||
+                                         !string.Equals(existing.RuleName, defaultRule.Name, StringComparison.Ordinal);
+                        if (needsApply)
+                        {
+                            ApplyDefaultRouteLocked(existing, defaultRule, defaultResolution);
+                            changed = true;
+                        }
+
+                        continue;
+                    }
+
+                    // With the System fallback and the chosen adapter offline, injection would be a no-op
+                    // for new processes; existing default attachments keep their mapping and are updated.
+                    if (defaultResolution.Mode == ShimMode.System)
+                    {
+                        continue;
+                    }
+
+                    if (_failures.TryGetValue(proc.Pid, out var defaultFailure) &&
+                        defaultFailure.CreationTime == proc.CreationTimeFileTime &&
+                        now < defaultFailure.NextRetryUtc)
+                    {
+                        continue;
+                    }
+
+                    TryAttachLocked(proc, defaultRule, defaultResolution, now, isDefault: true);
+                    changed = true;
+                    continue;
+                }
+
+                // Process cannot be injected by the catch-all policy. An old explicit attachment (if any)
+                // must still be returned to the system route.
+                if (hasAttachment && existing!.RuleId is not null)
+                {
+                    ApplySystemLocked(existing);
+                    _log.Info("engine", $"{existing.ProcessName} (PID {existing.Pid}): правило больше не действует — системный маршрут.");
                     changed = true;
                 }
 
                 continue;
             }
 
-            if (rule is null || !rule.AutoAttach)
+            // Neither an explicit rule nor the catch-all route applies to this process.
+            if (_attachments.TryGetValue(proc.Pid, out var unmatched))
             {
-                continue;
-            }
-
-            if (_failures.TryGetValue(proc.Pid, out var failure) &&
-                failure.CreationTime == proc.CreationTimeFileTime &&
-                now < failure.NextRetryUtc)
-            {
-                continue;
-            }
-
-            if (TryAttachLocked(proc, rule, resolutions[rule.Id], now))
-            {
-                changed = true;
-            }
-            else
-            {
-                changed = true; // new failure entry should be shown in the UI
+                if (unmatched.IsDefaultRoute)
+                {
+                    ApplySystemLocked(unmatched);
+                    _log.Debug("engine", $"{unmatched.ProcessName} (PID {unmatched.Pid}): маршрут для остальных приложений отключён — системный маршрут.");
+                    changed = true;
+                }
+                else if (unmatched.RuleId is not null)
+                {
+                    ApplySystemLocked(unmatched);
+                    _log.Info("engine", $"{unmatched.ProcessName} (PID {unmatched.Pid}): правило больше не действует — системный маршрут.");
+                    changed = true;
+                }
             }
         }
 
@@ -603,7 +699,7 @@ public sealed class EngineService : IDisposable
         }
     }
 
-    private bool TryAttachLocked(ProcessInfo proc, AppRule rule, ResolvedRoute resolution, DateTimeOffset now)
+    private bool TryAttachLocked(ProcessInfo proc, AppRule rule, ResolvedRoute resolution, DateTimeOffset now, bool isDefault = false)
     {
         var mapName = $"NetEngine.Shim.v1.{proc.Pid}";
         ShimChannel? channel = null;
@@ -612,11 +708,11 @@ public sealed class EngineService : IDisposable
             channel = ShimChannel.CreateOrOpen(mapName);
             channel.Write(true, resolution.Mode, resolution, _settings.SkipLocalDestinations, rule.FailClosed, rule.BypassVpn, rule.Name);
 
-            var exePath = proc.PathAccessible ? proc.Path : rule.ExecutablePath;
+            var exePath = proc.PathAccessible ? proc.Path : (isDefault ? string.Empty : rule.ExecutablePath);
             if (string.IsNullOrWhiteSpace(exePath))
             {
                 channel.Dispose();
-                RegisterFailureLocked(proc, rule, "Путь к исполняемому файлу процесса недоступен (защищённый процесс или другая архитектура).", false, now);
+                RegisterFailureLocked(proc, rule, "Путь к исполняемому файлу процесса недоступен (защищённый процесс или другая архитектура).", false, now, isDefault);
                 return false;
             }
 
@@ -624,7 +720,7 @@ public sealed class EngineService : IDisposable
             if (!result.Success)
             {
                 channel.Dispose();
-                RegisterFailureLocked(proc, rule, result.Error, result.AccessDenied, now);
+                RegisterFailureLocked(proc, rule, result.Error, result.AccessDenied, now, isDefault);
                 return false;
             }
 
@@ -634,7 +730,8 @@ public sealed class EngineService : IDisposable
                 CreationTime = proc.CreationTimeFileTime,
                 ProcessName = proc.Name,
                 ProcessPath = exePath,
-                RuleId = rule.Id,
+                RuleId = isDefault ? null : rule.Id,
+                IsDefaultRoute = isDefault,
                 RuleName = rule.Name,
                 Channel = channel,
                 Route = resolution,
@@ -649,35 +746,56 @@ public sealed class EngineService : IDisposable
             };
             channel = null;
             _failures.Remove(proc.Pid);
-            _log.Info("engine", $"Подключён {proc.Name} (PID {proc.Pid}) → правило «{rule.Name}»: {resolution.Reason}.");
+            if (isDefault)
+            {
+                _log.Debug("engine", $"Остальные приложения: подключён {proc.Name} (PID {proc.Pid}) → {resolution.Reason}.");
+            }
+            else
+            {
+                _log.Info("engine", $"Подключён {proc.Name} (PID {proc.Pid}) → правило «{rule.Name}»: {resolution.Reason}.");
+            }
+
             return true;
         }
         catch (Exception ex)
         {
             channel?.Dispose();
-            RegisterFailureLocked(proc, rule, ex.Message, false, now);
+            RegisterFailureLocked(proc, rule, ex.Message, false, now, isDefault);
             return false;
         }
     }
 
-    private void RegisterFailureLocked(ProcessInfo proc, AppRule rule, string error, bool accessDenied, DateTimeOffset now)
+    private void RegisterFailureLocked(ProcessInfo proc, AppRule rule, string error, bool accessDenied, DateTimeOffset now, bool isDefault = false)
     {
         var isNew = !_failures.TryGetValue(proc.Pid, out var old) ||
                     old.CreationTime != proc.CreationTimeFileTime ||
-                    !string.Equals(old.Error, error, StringComparison.Ordinal);
+                    !string.Equals(old.Error, error, StringComparison.Ordinal) ||
+                    old.IsDefaultRoute != isDefault;
         _failures[proc.Pid] = new FailureRecord
         {
             CreationTime = proc.CreationTimeFileTime,
-            RuleId = rule.Id,
+            RuleId = isDefault ? Guid.Empty : rule.Id,
+            IsDefaultRoute = isDefault,
             RuleName = rule.Name,
             ProcessName = proc.Name,
             Error = error,
             AccessDenied = accessDenied,
             TimeUtc = now,
-            NextRetryUtc = now.AddSeconds(accessDenied ? 60 : 30),
+            NextRetryUtc = now.AddSeconds(isDefault ? 300 : accessDenied ? 60 : 30),
         };
 
-        if (isNew)
+        if (!isNew)
+        {
+            return;
+        }
+
+        if (isDefault)
+        {
+            // Catch-all injection inevitably meets protected/sandboxed processes; keep those out of the
+            // visible failure list and only note them in the debug log.
+            _log.Debug("engine", $"Фоновая маршрутизация: не удалось подключить {proc.Name} (PID {proc.Pid}): {error}");
+        }
+        else
         {
             _log.Warn("engine", $"Не удалось подключить {proc.Name} (PID {proc.Pid}) к правилу «{rule.Name}»: {error}");
         }
@@ -685,10 +803,11 @@ public sealed class EngineService : IDisposable
 
     private void ApplyRouteLocked(Attachment att, AppRule rule, ResolvedRoute resolution, bool announceRuleChange)
     {
-        var signatureChanged = att.AppliedSignature != resolution.Signature || att.RuleId != rule.Id;
+        var signatureChanged = att.AppliedSignature != resolution.Signature || att.RuleId != rule.Id || att.IsDefaultRoute;
         var oldReason = att.Reason;
 
         att.RuleId = rule.Id;
+        att.IsDefaultRoute = false;
         att.RuleName = rule.Name;
         att.Route = resolution;
         att.Mode = resolution.Mode;
@@ -700,6 +819,7 @@ public sealed class EngineService : IDisposable
         att.FailClosed = rule.FailClosed;
         att.Channel.Write(true, resolution.Mode, resolution, _settings.SkipLocalDestinations, rule.FailClosed, rule.BypassVpn, rule.Name);
         att.AppliedSignature = resolution.Signature;
+        _failures.Remove(att.Pid);
 
         if (announceRuleChange)
         {
@@ -711,9 +831,40 @@ public sealed class EngineService : IDisposable
         }
     }
 
+    private void ApplyDefaultRouteLocked(Attachment att, AppRule defaultRule, ResolvedRoute resolution)
+    {
+        var signatureChanged = !att.IsDefaultRoute ||
+                               att.RuleId is not null ||
+                               att.AppliedSignature != resolution.Signature ||
+                               att.BypassVpn ||
+                               !string.Equals(att.RuleName, defaultRule.Name, StringComparison.Ordinal);
+        var oldReason = att.Reason;
+
+        att.RuleId = null;
+        att.IsDefaultRoute = true;
+        att.RuleName = defaultRule.Name;
+        att.Route = resolution;
+        att.Mode = resolution.Mode;
+        att.AdapterName = resolution.AdapterName;
+        att.Reason = resolution.Reason;
+        att.UsedFallback = resolution.UsedFallback;
+        att.BypassVpn = false;
+        att.SkipLocal = _settings.SkipLocalDestinations;
+        att.FailClosed = defaultRule.FailClosed;
+        att.Channel.Write(true, resolution.Mode, resolution, _settings.SkipLocalDestinations, defaultRule.FailClosed, bypassVpn: false, defaultRule.Name);
+        att.AppliedSignature = resolution.Signature;
+        _failures.Remove(att.Pid);
+
+        if (signatureChanged)
+        {
+            _log.Debug("engine", $"Остальные приложения: {att.ProcessName} (PID {att.Pid}): {oldReason} → {resolution.Reason}.");
+        }
+    }
+
     private void ApplySystemLocked(Attachment att)
     {
         att.RuleId = null;
+        att.IsDefaultRoute = false;
         att.RuleName = string.Empty;
         att.BypassVpn = false;
         att.UsedFallback = false;
@@ -723,6 +874,38 @@ public sealed class EngineService : IDisposable
         att.Reason = "Системный маршрут";
         att.Channel.Write(true, ShimMode.System, null, _settings.SkipLocalDestinations, failClosed: true, bypassVpn: false, ruleName: string.Empty);
         att.AppliedSignature = "System|0|0|False|";
+    }
+
+    /// <summary>Whether a process without an explicit rule can be attached by the catch-all policy.</summary>
+    private bool CanAttachByDefault(ProcessInfo proc)
+    {
+        if (ShouldSkip(proc) || !proc.PathAccessible || string.IsNullOrWhiteSpace(proc.Path))
+        {
+            return false;
+        }
+
+        if (DefaultProcessFilter.IsExcludedProcessName(proc.Name))
+        {
+            return false;
+        }
+
+        try
+        {
+            return _isCurrentUser(proc.Pid);
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static bool DefaultRouteEquals(DefaultRouteSettings a, DefaultRouteSettings b)
+    {
+        return a.Enabled == b.Enabled &&
+               string.Equals(a.AdapterId, b.AdapterId, StringComparison.OrdinalIgnoreCase) &&
+               a.Fallback == b.Fallback &&
+               string.Equals(a.FallbackAdapterId, b.FallbackAdapterId, StringComparison.OrdinalIgnoreCase) &&
+               a.FailClosed == b.FailClosed;
     }
 
     private static bool ShouldSkip(ProcessInfo proc)
@@ -758,10 +941,12 @@ public sealed class EngineService : IDisposable
                 SocketsBlocked = a.SocketsBlocked,
                 UsedFallback = a.UsedFallback,
                 BypassVpn = a.BypassVpn,
+                IsDefaultRoute = a.IsDefaultRoute,
             })
             .ToList();
 
         var failures = _failures
+            .Where(kv => !kv.Value.IsDefaultRoute)
             .OrderByDescending(kv => kv.Value.TimeUtc)
             .Select(kv => new InjectionFailure
             {

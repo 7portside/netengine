@@ -5,7 +5,7 @@ using NetEngine.Core.Models;
 namespace NetEngine.Core.Interop;
 
 /// <summary>Fast process enumeration using Toolhelp32, with full image path and creation time when accessible.</summary>
-public sealed class ProcessMonitor
+public class ProcessMonitor
 {
     private const uint TH32CS_SNAPPROCESS = 0x00000002;
     private const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
@@ -60,7 +60,7 @@ public sealed class ProcessMonitor
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool CloseHandle(IntPtr hObject);
 
-    public IReadOnlyList<ProcessInfo> Scan()
+    public virtual IReadOnlyList<ProcessInfo> Scan()
     {
         var result = new List<ProcessInfo>(256);
         var snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);

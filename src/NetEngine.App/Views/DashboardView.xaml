@@ -226,6 +226,31 @@
                 </StackPanel>
             </Border>
 
+            <!-- Catch-all route for every app without an explicit rule -->
+            <Border Background="{Binding DefaultRouteBg}" BorderBrush="{Binding DefaultRouteBorder}" BorderThickness="1" CornerRadius="12" Padding="14,11" Margin="0,4,0,16">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Border Width="36" Height="36" CornerRadius="10" Background="#141F35" VerticalAlignment="Center">
+                        <TextBlock Style="{StaticResource GlyphStyle}" Text="&#xE774;" FontSize="16" Foreground="{Binding DefaultRouteBrush}" />
+                    </Border>
+                    <StackPanel Grid.Column="1" Margin="12,0,12,0" VerticalAlignment="Center">
+                        <TextBlock Text="СЕТЬ ДЛЯ ВСЕХ ОСТАЛЬНЫХ ПРИЛОЖЕНИЙ" FontSize="9.5" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" />
+                        <TextBlock Text="{Binding DefaultRouteSummary}" FontSize="13.5" FontWeight="SemiBold" Foreground="{Binding DefaultRouteBrush}" Margin="0,3,0,0" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding DefaultRouteDetail}" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <Button Grid.Column="2" Style="{StaticResource SmallGhostButtonStyle}" Click="OpenSettings_Click" VerticalAlignment="Center" AutomationProperties.Name="Настроить сеть для остальных приложений">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="Настроить" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
+                            <TextBlock Text="&#xE72A;" FontFamily="Segoe MDL2 Assets" FontSize="10" Margin="6,1,0,0" VerticalAlignment="Center" Foreground="{StaticResource AccentBrush}" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+            </Border>
+
             <!-- Rules section -->
             <Grid Margin="0,14,0,12">
                 <Grid.ColumnDefinitions>

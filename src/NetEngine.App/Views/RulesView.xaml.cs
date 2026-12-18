@@ -25,6 +25,8 @@ public partial class RulesView : UserControl
         }
     }
 
+    private void OpenDefaultRouteSettings_Click(object sender, RoutedEventArgs e) => HostWindow?.ShowPage("settings");
+
     private void PresetSteam_Click(object sender, RoutedEventArgs e) => OpenPreset(RulePreset.Steam);
 
     private void PresetTorrent_Click(object sender, RoutedEventArgs e) => OpenPreset(RulePreset.Torrents);

@@ -21,6 +21,8 @@ public partial class DashboardView : UserControl
 
     private void OpenRules_Click(object sender, RoutedEventArgs e) => HostWindow?.ShowPage("rules");
 
+    private void OpenSettings_Click(object sender, RoutedEventArgs e) => HostWindow?.ShowPage("settings");
+
     private void PresetSteam_Click(object sender, MouseButtonEventArgs e) => OpenPreset(RulePreset.Steam);
 
     private void PresetTorrent_Click(object sender, MouseButtonEventArgs e) => OpenPreset(RulePreset.Torrents);

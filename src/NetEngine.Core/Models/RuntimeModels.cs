@@ -43,6 +43,9 @@ public sealed record AttachmentInfo
     public long SocketsBlocked { get; init; }
     public bool UsedFallback { get; init; }
     public bool BypassVpn { get; init; }
+
+    /// <summary>True when this process was attached by the catch-all "all other apps" route, not by a user rule.</summary>
+    public bool IsDefaultRoute { get; init; }
 }
 
 /// <summary>An injection attempt that failed (shown in the UI and log).</summary>

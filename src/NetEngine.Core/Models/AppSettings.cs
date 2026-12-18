@@ -26,6 +26,9 @@ public sealed class AppSettings
     public bool SkipLocalDestinations { get; set; } = true;
     public bool DefaultFailClosed { get; set; } = true;
 
+    /// <summary>Optional catch-all route for every user process that does not match an explicit rule.</summary>
+    public DefaultRouteSettings DefaultRoute { get; set; } = new();
+
     // ---- VPN detection ----
     /// <summary>Case-insensitive substrings matched against adapter name and description.</summary>
     public List<string> VpnPatterns { get; set; } = new()
@@ -52,6 +55,7 @@ public sealed class AppSettings
         ProbeTargetsV6 = new List<string>(ProbeTargetsV6),
         SkipLocalDestinations = SkipLocalDestinations,
         DefaultFailClosed = DefaultFailClosed,
+        DefaultRoute = (DefaultRoute ?? new DefaultRouteSettings()).Clone(),
         VpnPatterns = new List<string>(VpnPatterns),
     };
 
@@ -65,6 +69,8 @@ public sealed class AppSettings
         ProbeTargetsV4 = CleanList(ProbeTargetsV4);
         ProbeTargetsV6 = CleanList(ProbeTargetsV6);
         VpnPatterns = CleanList(VpnPatterns);
+        DefaultRoute ??= new DefaultRouteSettings();
+        DefaultRoute.Normalize();
         if (ProbeTargetsV4.Count == 0)
         {
             ProbeTargetsV4.Add("1.1.1.1:443");

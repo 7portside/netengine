@@ -200,6 +200,26 @@
 
         <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Padding="0,0,4,0">
             <StackPanel>
+                <!-- Catch-all route summary (enabled when all unmatched apps are routed to a chosen adapter) -->
+                <Border Background="{Binding DefaultRouteBg}" BorderBrush="{Binding DefaultRouteBorder}" BorderThickness="1" CornerRadius="11" Padding="13,10" Margin="0,0,0,12"
+                        Visibility="{Binding DefaultRouteEnabled, Converter={StaticResource BoolToVis}}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Border Width="32" Height="32" CornerRadius="9" Background="#141F35" VerticalAlignment="Center">
+                            <TextBlock Style="{StaticResource GlyphStyle}" Text="&#xE774;" FontSize="14" Foreground="{Binding DefaultRouteBrush}" />
+                        </Border>
+                        <StackPanel Grid.Column="1" Margin="11,0,12,0" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding DefaultRouteSummary}" FontSize="13" FontWeight="SemiBold" Foreground="{Binding DefaultRouteBrush}" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding DefaultRouteDetail}" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <Button Grid.Column="2" Style="{StaticResource SmallGhostButtonStyle}" Content="Настроить" Click="OpenDefaultRouteSettings_Click" VerticalAlignment="Center" Foreground="{StaticResource AccentBrush}" AutomationProperties.Name="Настроить сеть для остальных приложений" />
+                    </Grid>
+                </Border>
+
                 <ItemsControl ItemsSource="{Binding Rules}" ItemTemplate="{StaticResource RuleTemplate}" Visibility="{Binding HasRules, Converter={StaticResource BoolToVis}}" />
 
                 <!-- Empty state -->

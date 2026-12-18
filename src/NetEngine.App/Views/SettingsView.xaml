@@ -176,6 +176,81 @@
                     </StackPanel>
                 </Border>
 
+                <!-- Catch-all network for every app without an explicit rule -->
+                <TextBlock Text="СЕТЬ ДЛЯ ВСЕХ ОСТАЛЬНЫХ ПРИЛОЖЕНИЙ" Style="{StaticResource GroupTitleStyle}" Margin="2,18,0,10" />
+                <Border Style="{StaticResource SettingRowStyle}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Margin="0,0,16,0">
+                            <TextBlock Text="Направлять все приложения без правил через выбранную сеть" Style="{StaticResource SettingTitleStyle}" />
+                            <TextBlock Style="{StaticResource SettingDescStyle}" Text="Явные правила из раздела «Приложения» имеют приоритет. Всё остальное, запущенное от вашего пользователя (браузеры, игры, лаунчеры, консольные утилиты), будет подключаться к выбранной сети — даже если системный маршрут Windows ведёт в другую сеть. Системные службы, процессы других пользователей и защищённые процессы не перехватываются и остаются на системном маршруте." />
+                        </StackPanel>
+                        <ToggleButton Grid.Column="1" x:Name="DefaultRouteToggle" Style="{StaticResource ToggleSwitchStyle}" VerticalAlignment="Center" Checked="DefaultRouteToggle_Changed" Unchecked="DefaultRouteToggle_Changed" AutomationProperties.Name="Направлять все приложения без правил через выбранную сеть" />
+                    </Grid>
+                </Border>
+                <Border Style="{StaticResource SettingRowStyle}">
+                    <StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1.25*" />
+                                <ColumnDefinition Width="14" />
+                                <ColumnDefinition Width="1*" />
+                                <ColumnDefinition Width="14" />
+                                <ColumnDefinition Width="1*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Сеть для остальных приложений" Style="{StaticResource FieldLabelStyle}" />
+                                <ComboBox x:Name="DefaultTargetCombo" Style="{StaticResource ComboBoxStyle}" DisplayMemberPath="Display" SelectionChanged="DefaultTargetCombo_SelectionChanged" AutomationProperties.Name="Сеть для остальных приложений" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Если эта сеть недоступна" Style="{StaticResource FieldLabelStyle}" />
+                                <ComboBox x:Name="DefaultFallbackCombo" Style="{StaticResource ComboBoxStyle}" DisplayMemberPath="Display" SelectionChanged="DefaultFallbackCombo_SelectionChanged" AutomationProperties.Name="Резервный режим для остальных приложений" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="4">
+                                <TextBlock Text="Резервная сеть" Style="{StaticResource FieldLabelStyle}" />
+                                <ComboBox x:Name="DefaultFallbackAdapterCombo" Style="{StaticResource ComboBoxStyle}" DisplayMemberPath="Display" AutomationProperties.Name="Резервная сеть для остальных приложений" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Border Background="{StaticResource InputBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="11" Padding="13,10" Margin="0,13,0,0">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Border Width="34" Height="34" CornerRadius="10" Background="#141F35" VerticalAlignment="Top">
+                                    <TextBlock Style="{StaticResource GlyphStyle}" Text="&#xE774;" FontSize="15" Foreground="{Binding DefaultRouteBrush}" />
+                                </Border>
+                                <StackPanel Grid.Column="1" Margin="11,0,14,0" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding DefaultRouteSummary}" FontSize="13" FontWeight="SemiBold" Foreground="{Binding DefaultRouteBrush}" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding DefaultRouteDetail}" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" Margin="0,3,0,0" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <Border Grid.Column="2" CornerRadius="6" Padding="8,4" Background="{Binding DefaultRouteBg}" BorderBrush="{Binding DefaultRouteBorder}" BorderThickness="1" VerticalAlignment="Center">
+                                    <TextBlock Text="Сейчас" FontSize="10.5" FontWeight="SemiBold" Foreground="{Binding DefaultRouteBrush}" />
+                                </Border>
+                            </Grid>
+                        </Border>
+
+                        <Grid Margin="0,12,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <ToggleButton x:Name="CatchAllFailClosedToggle" Style="{StaticResource ToggleSwitchStyle}" VerticalAlignment="Top" Margin="0,1,0,0" AutomationProperties.Name="Строгий режим для остальных приложений" />
+                            <StackPanel Grid.Column="1" Margin="11,0,0,0">
+                                <TextBlock Text="Строгий режим для остальных приложений" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" />
+                                <TextBlock Style="{StaticResource SettingDescStyle}" Margin="0,2,0,0" Text="Если не удалось привязать сокет к выбранной сети, блокировать его, а не отпускать через системный маршрут." />
+                            </StackPanel>
+                        </Grid>
+
+                        <TextBlock Style="{StaticResource SettingDescStyle}" Margin="0,10,0,0" Text="Подключаются только процессы вашего пользователя, которые не подходят ни под одно включённое правило. Зелёный статус появится после сохранения настроек, когда движок обработает процессы. Если выбранная сеть пропадёт, сработает выбранный резерв." />
+                    </StackPanel>
+                </Border>
+
                 <!-- Routing -->
                 <TextBlock Text="МАРШРУТИЗАЦИЯ" Style="{StaticResource GroupTitleStyle}" Margin="2,18,0,10" />
                 <Border Style="{StaticResource SettingRowStyle}">
@@ -265,8 +340,8 @@
         <!-- Footer -->
         <Border Grid.Row="1" BorderBrush="{StaticResource SidebarSeparatorBrush}" BorderThickness="0,1,0,0" Padding="0,14,0,16" Margin="0,0,0,0" Background="{StaticResource BgBrush}">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button Style="{StaticResource SecondaryButtonStyle}" Content="Сбросить изменения" Click="Reset_Click" MinWidth="150" Margin="0,0,10,0" />
-                <Button Style="{StaticResource PrimaryButtonStyle}" Click="Save_Click" MinWidth="190">
+                <Button Style="{StaticResource SecondaryButtonStyle}" Content="Сбросить изменения" Click="Reset_Click" MinWidth="150" Margin="0,0,10,0" AutomationProperties.Name="Сбросить изменения" />
+                <Button Style="{StaticResource PrimaryButtonStyle}" Click="Save_Click" MinWidth="190" AutomationProperties.Name="Сохранить настройки">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE74E;" FontFamily="Segoe MDL2 Assets" FontSize="12" VerticalAlignment="Center" Foreground="#051320" />
                         <TextBlock Text="Сохранить настройки" FontSize="13.5" FontWeight="SemiBold" Margin="8,0,0,0" Foreground="#051320" />

@@ -118,6 +118,16 @@ public sealed class MainViewModel : ObservableObject
         ? "Правил пока нет"
         : $"{Rules.Count(r => r.Attachments.Count > 0)} из {RuleCount} правил активно";
 
+    // ---------------- Catch-all default route ----------------
+    public bool DefaultRouteEnabled { get; private set; }
+    public string DefaultRouteSummary { get; private set; } = "Все приложения без правил используют системный маршрут Windows.";
+    public string DefaultRouteDetail { get; private set; } = string.Empty;
+    public int DefaultAttachmentCount { get; private set; }
+    public long DefaultSockets { get; private set; }
+    public Brush DefaultRouteBrush { get; private set; } = UiTheme.TextSecondary;
+    public Brush DefaultRouteBg { get; private set; } = UiTheme.MutedSoft;
+    public Brush DefaultRouteBorder { get; private set; } = UiTheme.MutedBorder;
+
     // ---------------- Toast ----------------
     private string _toastText = string.Empty;
     private bool _toastVisible;
@@ -504,11 +514,86 @@ public sealed class MainViewModel : ObservableObject
         }
     }
 
+    private void UpdateDefaultRouteSummary()
+    {
+        var route = _host.Settings.DefaultRoute ?? new DefaultRouteSettings();
+        var adapters = _host.Network.Adapters;
+        var attachments = _snapshot.Attachments.Where(a => a.IsDefaultRoute).ToList();
+        DefaultRouteEnabled = route.Enabled;
+        DefaultAttachmentCount = attachments.Count;
+        DefaultSockets = attachments.Sum(a => a.SocketsBound);
+
+        if (!route.Enabled)
+        {
+            DefaultRouteSummary = "Все приложения без явного правила используют системный маршрут Windows.";
+            DefaultRouteDetail = "Явные правила работают как обычно. Функцию можно включить в Настройках.";
+            DefaultRouteBrush = UiTheme.TextSecondary;
+            DefaultRouteBg = UiTheme.MutedSoft;
+            DefaultRouteBorder = UiTheme.MutedBorder;
+            return;
+        }
+
+        var targetAdapter = RouteResolver.FindAdapter(adapters, route.AdapterId);
+        var targetName = targetAdapter?.Name
+                         ?? (string.IsNullOrWhiteSpace(route.AdapterNameHint) ? "сеть не выбрана" : route.AdapterNameHint);
+        var detail = DefaultAttachmentCount > 0
+            ? $"Подключено процессов: {DefaultAttachmentCount} · направлено соединений: {DefaultSockets}"
+            : "Подходящие процессы будут подключаться автоматически";
+        if (!_engineRunning)
+        {
+            detail = "Движок остановлен — подключение новых процессов не выполняется.";
+        }
+
+        if (string.IsNullOrWhiteSpace(route.AdapterId))
+        {
+            DefaultRouteSummary = "Сеть для остальных приложений не выбрана";
+            DefaultRouteDetail = detail;
+            DefaultRouteBrush = UiTheme.Amber;
+            DefaultRouteBg = UiTheme.AmberSoft;
+            DefaultRouteBorder = UiTheme.AmberBorder;
+            return;
+        }
+
+        var rule = route.ToRule();
+        var res = RouteResolver.Resolve(rule, adapters, RouteResolver.IsVpnActive(adapters));
+        DefaultRouteDetail = detail;
+
+        if (res.Mode == ShimMode.Bind && !res.UsedFallback)
+        {
+            DefaultRouteSummary = $"Остальные приложения → {res.AdapterName}";
+            DefaultRouteBrush = UiTheme.Green;
+            DefaultRouteBg = UiTheme.GreenSoft;
+            DefaultRouteBorder = UiTheme.GreenBorder;
+        }
+        else if (res.Mode == ShimMode.Bind)
+        {
+            DefaultRouteSummary = $"Остальные приложения → резервная сеть «{res.AdapterName}»";
+            DefaultRouteBrush = UiTheme.Amber;
+            DefaultRouteBg = UiTheme.AmberSoft;
+            DefaultRouteBorder = UiTheme.AmberBorder;
+        }
+        else if (res.Mode == ShimMode.System)
+        {
+            DefaultRouteSummary = $"Остальные приложения → системный маршрут (резерв; «{targetName}» недоступна)";
+            DefaultRouteBrush = UiTheme.Amber;
+            DefaultRouteBg = UiTheme.AmberSoft;
+            DefaultRouteBorder = UiTheme.AmberBorder;
+        }
+        else
+        {
+            DefaultRouteSummary = $"Остальные приложения остановлены: «{targetName}» недоступна";
+            DefaultRouteBrush = UiTheme.Amber;
+            DefaultRouteBg = UiTheme.AmberSoft;
+            DefaultRouteBorder = UiTheme.AmberBorder;
+        }
+    }
+
     private void RaiseDerived()
     {
         AttachmentCount = _snapshot.Attachments.Count;
         FailureCount = _snapshot.Failures.Count;
         TotalSockets = _snapshot.Attachments.Sum(a => a.SocketsBound);
+        UpdateDefaultRouteSummary();
 
         foreach (var name in new[]
                  {
@@ -520,6 +605,9 @@ public sealed class MainViewModel : ObservableObject
                      nameof(TotalSpeedText), nameof(NetworkSummaryText), nameof(LastScanText),
                      nameof(HasRules), nameof(NoRules), nameof(RuleCount), nameof(EnabledRuleCount), nameof(ConflictsCount), nameof(HasConflicts), nameof(ConflictBannerText),
                      nameof(AttachmentCount), nameof(FailureCount), nameof(TotalSockets), nameof(ActiveRoutesSummary),
+                     nameof(DefaultRouteEnabled), nameof(DefaultRouteSummary), nameof(DefaultRouteDetail),
+                     nameof(DefaultAttachmentCount), nameof(DefaultSockets),
+                     nameof(DefaultRouteBrush), nameof(DefaultRouteBg), nameof(DefaultRouteBorder),
                      nameof(CanRelaunch), nameof(Settings), nameof(NativeRuntimeAvailable), nameof(NativeRuntimeStatus),
                  })
         {

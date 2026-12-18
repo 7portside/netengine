@@ -4,7 +4,7 @@ using System.Text;
 namespace NetEngine.Core.Services;
 
 /// <summary>Locates the native runtime (injector + shim for x64 and x86) and invokes the injector.</summary>
-public sealed class ShimInjector
+public class ShimInjector
 {
     public sealed record InjectionResult(bool Success, int ExitCode, string Error, bool AccessDenied)
     {
@@ -21,8 +21,8 @@ public sealed class ShimInjector
         NativeRoot = ResolveNativeRoot(nativeRoot);
     }
 
-    public bool IsAvailable => File.Exists(Path.Combine(NativeRoot, "x64", "ne-inject.exe")) &&
-                               File.Exists(Path.Combine(NativeRoot, "x64", "shim.dll"));
+    public virtual bool IsAvailable => File.Exists(Path.Combine(NativeRoot, "x64", "ne-inject.exe")) &&
+                                       File.Exists(Path.Combine(NativeRoot, "x64", "shim.dll"));
 
     public string GetInjectorPath(string architecture) => Path.Combine(NativeRoot, architecture, "ne-inject.exe");
     public string GetShimPath(string architecture) => Path.Combine(NativeRoot, architecture, "shim.dll");
@@ -95,7 +95,7 @@ public sealed class ShimInjector
         };
     }
 
-    public InjectionResult Inject(int pid, string targetExecutablePath, string mappingName, bool debugShim = false)
+    public virtual InjectionResult Inject(int pid, string targetExecutablePath, string mappingName, bool debugShim = false)
     {
         string architecture;
         try

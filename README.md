@@ -32,6 +32,7 @@
 - **Real internet reachability per adapter.** A TCP handshake pinned to a specific interface (`IP_UNICAST_IF` / `IPV6_UNICAST_IF`). Targets, timeout, interval and the probe itself are configurable.
 - **Per-app rules.** Match process names (`steam.exe`, `qbittorrent.exe`, wildcards like `gameoverlayui*.exe`), an executable path, or both. A rule can target an adapter, the system route, or block traffic completely.
 - **Full fallback control.** When the chosen adapter disappears, a rule can block traffic, fall back to the system route (which may be a VPN), or switch to a backup adapter. Strict mode refuses non-local sockets if binding to the adapter fails.
+- **“All other apps” network (catch-all).** Choose one adapter in Settings and every user process without an explicit rule — browser, games, launchers, console tools — is attached to that network automatically, even when Windows' default route points elsewhere. Explicit rules always win. System services, other users' processes and protected processes stay on the system route.
 - **“Bypass VPN” toggle.** Torrents go directly through the chosen physical adapter while everything else stays in the VPN. If the adapter dies while a VPN is active, the rule stops traffic instead of leaking it into the VPN. See [VPN bypass in detail](#vpn-bypass-in-detail).
 - **One-click templates:** Steam and torrent clients. A template fills in processes and suggests the current default adapter; you can pick any other network — Wi-Fi, Ethernet, USB tether or VPN — in the same dialog.
 - **Live status.** Speed and sparkline per adapter, routed and blocked socket counts per rule, attached PIDs and injection errors.
@@ -64,7 +65,7 @@ flowchart LR
 ```
 
 1. **Network monitoring** (`NetworkMonitorService`) collects adapters, addresses, gateways, DNS, byte counters and speeds every N seconds. Active adapters are probed over TCP through their own interface.
-2. **Rules** (`RuleStore`) live in `rules.json`. On every pass `EngineService` matches running processes against enabled rules (the first matching rule wins) and resolves a route: `Bind` to an adapter, `System`, or `Block`.
+2. **Rules** (`RuleStore`) live in `rules.json`. On every pass `EngineService` matches running processes against enabled rules (the first matching rule wins) and resolves a route: `Bind` to an adapter, `System`, or `Block`. If no explicit rule matches and the catch-all network is enabled, the same resolver computes a default route for the process.
 3. **Injection.** For a matching process a shared memory block `NetEngine.Shim.v1.<PID>` is created; `ne-inject.exe` of the matching bitness loads `shim.dll` (x64 or x86) and calls `ShimInit`. Launching from the UI does the same to a suspended process before its first instruction runs.
 4. **shim.dll** hooks Winsock: `socket`, `WSASocketW/A`, `connect`, `WSAConnect`, `WSAConnectByNameW/A`, `WSAConnectByList`, `sendto`, `WSASendTo`, `WSASendMsg`, `closesocket`, `WSAIoctl` (wrapping `ConnectEx`). Before a new connection or datagram it selects the egress interface with `IP_UNICAST_IF` (IPv4) or `IPV6_UNICAST_IF` (IPv6).
 5. **Crash safety.** The route config is read from shared memory via a seqlock. The engine writes a heartbeat every second; if NetEngine is killed or hangs for more than 5 seconds, the shim stops applying the binding and new sockets return to the system route. A clean engine stop removes bindings immediately.
@@ -81,7 +82,8 @@ Developer deep dive: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (currently in 
 3. Open **Applications**:
    - **“Torrents template”** → under “Route traffic to” choose any network (USB tether, Wi-Fi, Ethernet, …), keep **“Bypass VPN”** on, fallback **“Block”**, strict mode on → **“Add rule”**. A running qBittorrent/µTorrent/Transmission attaches automatically.
    - **“Steam template”** → choose the network for Steam (the same or another one), optionally set the path to `steam.exe` to enable the launch button → **“Add rule”**. A running `steam.exe` attaches automatically; new downloads use the selected network.
-4. Check the rule card: green **“Route active”**, and the Processes block shows PIDs and a growing routed-connection counter.
+4. **Want all other apps on a specific network?** Open **Settings → “Network for all other apps”**, switch it on, pick the adapter (for example Wi-Fi), choose the fallback and save. Explicit rules (Steam, torrents) still take priority; every other current-user process is routed to the chosen adapter and shown on the dashboard.
+5. Check the rule card: green **“Route active”**, and the Processes block shows PIDs and a growing routed-connection counter.
 
 > Existing connections stay on their previous route. Steam may reopen some sockets on its own; if an app keeps a long-lived connection pool, restart it after attaching it to a rule.
 
@@ -116,7 +118,7 @@ Many VPN providers prohibit torrent traffic and may throttle, disconnect, or ban
 | Attach automatically | While the engine is running, attach new matching processes. Turn off to attach manually with the “Attach” button. |
 | Launch arguments / working directory | Used by the “Launch” button. |
 
-- **Priority:** if a process matches several rules, the topmost one wins. ↑/↓ buttons reorder rules; overlapping rules produce **Conflict** warnings.
+- **Priority:** explicit rules always win over the catch-all network; if a process matches several explicit rules, the topmost one wins. ↑/↓ buttons reorder rules; overlapping rules produce **Conflict** warnings.
 - **Engine switch** in the header pauses routing: all bindings are removed and the already-injected shim sends new sockets over the system route. Starting the engine again re-attaches matching processes.
 - The **toggle on a rule card** disables that rule: attached processes move to the system route and new processes are not attached.
 - **“Attach”** on a card attaches the rule to already-running matching processes even if automatic attach is disabled.
@@ -125,6 +127,7 @@ Many VPN providers prohibit torrent traffic and may throttle, disconnect, or ban
 
 - **Startup:** start the engine when the app starts, start minimized to tray, minimize to tray on close, autostart at Windows sign-in (`HKCU\Software\Microsoft\Windows\CurrentVersion\Run`).
 - **Scanning:** process scan and network refresh intervals, internet probe interval/timeout, IPv4/IPv6 target lists, enable/disable probing.
+- **Network for all other apps (catch-all):** on/off, target adapter (Wi-Fi, Ethernet, USB tether, VPN), fallback (system route / block / another adapter), strict mode. Shows the live status and number of attached processes right in the settings card and on the dashboard.
 - **Routing:** keep localhost and private LAN traffic on the system route (loopback, link-local, RFC1918/ULA); default strict mode for new rules.
 - **VPN:** case-insensitive substrings used to recognise VPN adapters by name/description.
 - **Maintenance:** data folder, diagnostics ZIP, rule export/import, relaunch as administrator.
@@ -200,7 +203,8 @@ docs/                        architecture (RU), troubleshooting (RU), screenshot
 ## Limitations and warnings
 
 - **Windows 10/11 x64 only.** Target processes can be x64 or x86; ARM64 processes are not supported yet.
-- **New connections only.** Injecting into an already-running process does not move existing sockets; apps with persistent connection pools may need a restart.
+- **New connections only.** Injecting into an already-running process does not move existing sockets; apps with persistent connection pools may need a restart. This applies to the catch-all network as well.
+- **Catch-all scope.** The “all other apps” option attaches only processes running as your Windows user that can accept DLL injection. Windows services (SYSTEM/LocalService/NetworkService), other users' processes, Windows shell helpers and protected/sandboxed apps remain on the Windows system route; background injection failures are intentionally not shown as rule errors (only in the debug log). Existing attachments are updated automatically when the chosen adapter goes down or returns, following the selected fallback.
 - **A single TCP stream is not accelerated.** This is splitting, not bonding. Many connections (torrents, download managers, Steam) are distributed according to your rules.
 - **Browser/CEF sandboxes.** Child processes such as `steamwebhelper.exe` may run in a restricted sandbox and reject `LoadLibrary` (error 126). The Steam template therefore attaches only `steam.exe`, which performs the downloads. You can leave sandboxed helpers out of rules; errors for them are shown on the card and in the log. Manual DLL mapping without `LoadLibrary` is on the roadmap.
 - **Antivirus and SmartScreen.** DLL injection is a technique that often triggers heuristics. The installer and binaries are **not code-signed yet**: SmartScreen may warn about an unknown publisher. Code signing is required before broader public distribution; the source is fully open.
@@ -220,9 +224,9 @@ A short guide lives in [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) (Russi
 ## Roadmap
 
 - [x] Windows installer (Inno Setup) with English/Russian UI.
+- [x] Built-in “network for all other apps” catch-all control (route all unlisted user apps via a chosen adapter without changing Windows interface metrics manually).
 - [ ] Code signing for the app, injector, shim and installer.
 - [ ] Manual mapping of `shim.dll` or WFP filters to work with sandboxes and protected processes without `LoadLibrary`.
-- [ ] Built-in “default internet adapter” control (route all unlisted apps via a chosen adapter without changing Windows interface metrics manually).
 - [ ] Per-rule DNS through the selected adapter.
 - [ ] More templates: browsers, Discord, cloud drives, game launchers.
 - [ ] CLI for automation and rule import.

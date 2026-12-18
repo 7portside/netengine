@@ -39,6 +39,8 @@ if ($Publish) {
     $dist = Join-Path $distRoot 'NetEngine-win-x64'
     if (Test-Path $dist) { Remove-Item $dist -Recurse -Force }
     New-Item -ItemType Directory -Force -Path $distRoot | Out-Null
+    # Drop artifacts from previous versions so dist contains only the current release files.
+    Get-ChildItem $distRoot -File | Where-Object { $_.Name -like 'NetEngine-Setup-*' -or $_.Name -like 'NetEngine-win-x64.zip*' } | Remove-Item -Force
     Invoke-DotNet @('publish', $appProject, '-c', 'Release', '-r', 'win-x64', '--self-contained', 'true',
         '-p:PublishSingleFile=false', '-p:DebugType=None', '-p:DebugSymbols=false', '-o', $dist, '-nologo')
 
