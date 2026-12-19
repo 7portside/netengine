@@ -1,11 +1,11 @@
 <Project>
   <PropertyGroup>
     <Version>0.2.0</Version>
-    <Authors>7portside and NetEngine contributors</Authors>
+    <Authors>neongq and NetEngine contributors</Authors>
     <Product>NetEngine</Product>
     <Company>NetEngine</Company>
     <Copyright>Copyright (c) 2026 NetEngine contributors</Copyright>
-    <RepositoryUrl>https://github.com/7portside/netengine</RepositoryUrl>
+    <RepositoryUrl>https://github.com/neongq/netengine</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>

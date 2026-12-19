@@ -7,8 +7,8 @@
 #endif
 
 #define MyAppName "NetEngine"
-#define MyAppPublisher "7portside"
-#define MyAppURL "https://github.com/7portside/netengine"
+#define MyAppPublisher "neongq"
+#define MyAppURL "https://github.com/neongq/netengine"
 #define MyAppExeName "NetEngine.exe"
 #define MyAppId "{{6E1F7C2A-9B4D-4F3E-8A51-2D7C9E0B4F63}"
 

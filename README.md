@@ -15,8 +15,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/7portside/netengine/actions/workflows/ci.yml"><img src="https://github.com/7portside/netengine/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://github.com/7portside/netengine/releases/latest"><img src="https://img.shields.io/github/v/release/7portside/netengine?color=22d3ee" alt="Release"></a>
+  <a href="https://github.com/neongq/netengine/actions/workflows/ci.yml"><img src="https://github.com/neongq/netengine/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/neongq/netengine/releases/latest"><img src="https://img.shields.io/github/v/release/neongq/netengine?color=22d3ee" alt="Release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-22d3ee.svg" alt="MIT"></a>
   <img src="https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-6366f1.svg" alt="Windows 10/11 x64">
   <img src="https://img.shields.io/badge/.NET-9-512bd4.svg" alt=".NET 9">
@@ -156,7 +156,7 @@ Requirements:
 - [Inno Setup 6](https://jrsoftware.org/isdl.php) (`winget install JRSoftware.InnoSetup`) to build the installer (`-Publish`).
 
 ```powershell
-git clone https://github.com/7portside/netengine.git
+git clone https://github.com/neongq/netengine.git
 cd netengine
 
 # 1. Native components: artifacts\native\x64 and artifacts\native\x86
